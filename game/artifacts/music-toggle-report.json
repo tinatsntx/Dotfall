@@ -1,0 +1,10 @@
+{
+  "result": "passed",
+  "checks": [
+    "Desktop mouse: repeated header stop/start, actual media time, bottom-control sync, restart, rapid toggle, one context/source",
+    "Touch phone: repeated header stop/start, actual media time, bottom-control sync, restart, rapid toggle, one context/source",
+    "Self-contained HTML: top toggle and DOTFALL browser title",
+    "Browser media denial: retry recovers and top button still stops playback"
+  ],
+  "errors": []
+}

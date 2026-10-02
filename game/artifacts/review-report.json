@@ -1,0 +1,11 @@
+{
+  "standalone": "passed",
+  "narrow320": "passed",
+  "zoomOverflow": {
+    "page": 320,
+    "viewport": 320
+  },
+  "audioFailureRecovery": "passed",
+  "mediaOnlyFallback": "passed",
+  "errors": []
+}

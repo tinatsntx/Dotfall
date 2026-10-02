@@ -1,0 +1,36 @@
+{
+  "asset": {
+    "duration": 36.92306122448979,
+    "bpm": 104,
+    "bars": 16,
+    "melodyBars": 16,
+    "peak": 0.8010146617889404,
+    "rms": 0.10956935924722692,
+    "seamDelta": 0.004115397110581398
+  },
+  "live": {
+    "rms": 0.035871931606065444,
+    "peak": 0.2722398638725281,
+    "captureDuration": 38.87997732426304,
+    "trackTime": 2.858159,
+    "contexts": 1,
+    "audio": {
+      "contexts": 1,
+      "loops": 1,
+      "state": "running",
+      "music": true,
+      "effects": true,
+      "volume": 0.25,
+      "bufferSeconds": 36.923083,
+      "playing": true,
+      "currentTime": 2.858159,
+      "routed": true,
+      "outputGain": 0.26116517186164856
+    }
+  },
+  "startTime": 0.323804,
+  "defaultVolume": 25,
+  "loopAndSeamCaptured": true,
+  "errors": [],
+  "listeningQuality": "Waveform and browser-output verification; no human audition."
+}

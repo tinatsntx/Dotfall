@@ -1,0 +1,23 @@
+{
+  "desktop": "passed",
+  "phone": "passed",
+  "openingMs": 3156,
+  "errors": [],
+  "checks": [
+    "physical angle/power affect destination",
+    "real mouse and touch release",
+    "deadzone/Escape/cancel/capture loss",
+    "no chosen-column picker or landing ghost",
+    "no double shot",
+    "all eight physical shots reach fixture win",
+    "miss spends shot",
+    "loss and play again",
+    "keyboard aim/power and slider isolation",
+    "restart during flight and cascade",
+    "one AudioContext and one media source",
+    "actual music timer advances",
+    "visibility pause/resume",
+    "375px primary button fits",
+    "native tool adapter validation"
+  ]
+}

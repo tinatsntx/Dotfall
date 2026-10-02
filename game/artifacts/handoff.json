@@ -1,0 +1,19 @@
+{
+  "project_id": "appgprj_6abef61731048191bff427aa44a72887",
+  "title": "DOTFALL",
+  "slug": "dotfall",
+  "url": "https://dotfall.tinatsntx.chatgpt.site",
+  "status": "succeeded",
+  "version_id": "appgprj_6abef61731048191bff427aa44a72887~appgver_16f5570d06948191865900cc969566c9",
+  "version_number": 4,
+  "deployment_id": "appgdep_6abfe6e0a694819198080cc9ce04ecba",
+  "commit_sha": "b2f1a1b71b5b1699ab8e5837df4e255e858cf7a7",
+  "archive_hash": "sha256:3c74120ab1e96ab6354e947683164d586548b58755ec24779c2a4b626c403a35",
+  "audience": "public; explicitly authorized by user",
+  "rules_and_physics_tests": 17,
+  "music_toggle_mouse_and_touch": "passed",
+  "top_music_button": "Play music / Pause music",
+  "bottom_music_control": "verified",
+  "human_listening_quality": "unverified",
+  "entry_video_url": "https://dotfall.tinatsntx.chatgpt.site/side-quest-entry.mp4"
+}
