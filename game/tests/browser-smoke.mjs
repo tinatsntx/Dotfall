@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {launchBrowser,setup,state,ready,setAim,uiShot,angleFor} from './browser-helpers.mjs';
+await mkdir('artifacts',{recursive:true});const browser=await launchBrowser(),errors=[];
+const {page:d}=await setup(browser,{viewport:{width:1280,height:900}},errors);
+assert.equal((await state(d)).audio.contexts,0);assert.equal(await d.locator('#volume').inputValue(),'25');assert.equal(await d.locator('.column-hit,.ghost,.aim-arc').count(),0);
+await d.locator('#launch').click();await d.waitForFunction(()=>window.tools.get('read_dotfall_round').execute({}).audio.playing);let s=await state(d);assert.equal(s.audio.contexts,1);assert.equal(s.audio.loops,1);assert(s.audio.outputGain>.25);const time=s.audio.currentTime;await d.waitForTimeout(500);assert((await state(d)).audio.currentTime>time+.3);
+await d.screenshot({path:'artifacts/desktop.png',fullPage:true});
+let box=await d.locator('#launcher').boundingBox(),ax=box.x+box.width/2,ay=box.y+box.height/2;
+await d.mouse.move(ax,ay);await d.mouse.down();await d.mouse.move(ax-30,ay+40);s=await state(d);assert(Math.abs(s.aim.angle-53.13)<.1);assert(s.aim.power>60);await d.mouse.move(ax,ay);await d.mouse.up();assert.equal((await state(d)).shotsUsed,0);
+for(const kind of ['Escape','cancel','capture']){await d.mouse.move(ax,ay);await d.mouse.down();await d.mouse.move(ax-35,ay+40);if(kind==='Escape')await d.keyboard.press('Escape');if(kind==='cancel')await d.locator('#launcher').evaluate(x=>x.dispatchEvent(new PointerEvent('pointercancel',{pointerId:1,bubbles:true})));if(kind==='capture')await d.locator('#launcher').evaluate(x=>{if(x.hasPointerCapture(1))x.releasePointerCapture(1);});await d.mouse.up();assert.equal((await state(d)).shotsUsed,0);}
+// Real mouse release; pull vector is the actual angle/power, not a destination.
+await d.mouse.move(ax,ay);await d.mouse.down();await d.mouse.move(ax-30,ay+40);const committed=await state(d);await d.mouse.up();await d.locator('#launch').evaluate(e=>{e.click();e.click();});await ready(d);s=await state(d);assert.equal(s.shotsUsed,1);assert.deepEqual(s.aim,committed.aim);assert(s.lastFlight.rebounds>0);
+await d.locator('#restart').click();assert.equal((await state(d)).shotsUsed,0);
+const started=Date.now();s=await uiShot(d,1);assert.equal(s.score,180);const openingMs=Date.now()-started;
+await d.locator('#board').focus();const before=await state(d);await d.keyboard.press('ArrowRight');assert.equal((await state(d)).aim.angle,Math.max(15,before.aim.angle-2));await d.keyboard.press('ArrowUp');assert.equal((await state(d)).aim.power,Math.min(100,before.aim.power+3));
+// Slider keyboard events never launch or alter the other control.
+const aimBefore=(await state(d)).aim;await d.locator('#volume').focus();await d.keyboard.press('ArrowRight');assert.deepEqual((await state(d)).aim,aimBefore);assert.equal(await d.locator('#volume').inputValue(),'26');assert.equal((await state(d)).shotsUsed,1);
+for(const [i,c]of [2,4,4,5,1,3,3].entries()){s=await uiShot(d,c);assert.equal(s.score,[300,340,340,340,340,340,580][i]);}
+assert.equal(s.outcome,'won');assert.equal(s.shotsRemaining,8);assert.deepEqual(s.collected,{R:8,B:11,G:8,Y:8});await d.screenshot({path:'artifacts/win.png',fullPage:true});await d.locator('#play-again').click();
+await setAim(d,angleFor((await state(d)).board,0));await d.locator('#launch').click();await d.locator('#restart').click();await d.waitForTimeout(2200);assert.equal((await state(d)).shotsUsed,0);assert.equal((await state(d)).score,0);assert.equal(await d.locator('.flying').count(),0);
+await setAim(d,angleFor((await state(d)).board,0));await d.locator('#launch').click();await d.waitForFunction(()=>window.tools.get('read_dotfall_round').execute({}).phase==='resolving');await d.locator('#restart').click();await d.waitForTimeout(1800);assert.equal((await state(d)).score,0);assert.deepEqual((await state(d)).reserveCursors,[0,0,0,0,0,0,0]);
+assert.deepEqual(await d.evaluate(()=>({contexts:window.audioCount,sources:window.mediaSourceCount})),{contexts:1,sources:1});
+await d.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});await d.waitForFunction(()=>window.tools.get('read_dotfall_round').execute({}).audio.state==='suspended');assert.equal((await state(d)).audio.playing,false);
+await d.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});await d.waitForFunction(()=>window.tools.get('read_dotfall_round').execute({}).audio.playing);assert.equal((await state(d)).audio.state,'running');
+await d.locator('#music').click();await d.waitForFunction(()=>!window.tools.get('read_dotfall_round').execute({}).audio.playing);await d.locator('#effects').click();assert.equal((await state(d)).audio.effects,false);await d.locator('#sound-start').click();await d.waitForFunction(()=>window.tools.get('read_dotfall_round').execute({}).audio.playing);
+await d.evaluate(async()=>{try{await window.tools.get('launch_dotfall_shot').execute({angle:999,power:50});throw Error('invalid accepted');}catch(e){if(e.message==='invalid accepted')throw e;}});
+await d.evaluate(()=>window.tools.get('restart_dotfall_round').execute({}));
+const {page:p,context:pc}=await setup(browser,{viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:'reduce'},errors);await p.locator('#launch').tap();assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));box=await p.locator('#launch').boundingBox();assert(box.y+box.height<=812);await p.screenshot({path:'artifacts/phone.png',fullPage:true});
+const cdp=await pc.newCDPSession(p),lb=await p.locator('#launcher').boundingBox(),tx=lb.x+lb.width/2,ty=lb.y+lb.height/2;
+const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1,radiusX:3,radiusY:3,force:1}]});
+await touch('touchStart',tx,ty);await touch('touchMove',tx-20,ty+35);await touch('touchMove',tx,ty);await touch('touchEnd',tx,ty);assert.equal((await state(p)).shotsUsed,0);
+await touch('touchStart',tx,ty);await touch('touchMove',tx-25,ty+38);const pull=await state(p);await touch('touchEnd',tx,ty);await ready(p);assert.equal((await state(p)).shotsUsed,1);assert.deepEqual((await state(p)).aim,pull.aim);await p.locator('#restart').tap();
+for(const c of [1,2,4,4,5,1,3,3])await uiShot(p,c);assert.equal((await state(p)).outcome,'won');await p.locator('#play-again').tap();
+// A genuine missed trajectory consumes queue and shot, while board remains unchanged.
+const initial=await state(p);await setAim(p,{angle:57,power:90});await p.locator('#launch').tap();await ready(p);s=await state(p);assert.equal(s.lastFlight.reason,'missed');assert.equal(s.shotsUsed,1);assert.deepEqual(s.board,initial.board);
+while((await state(p)).outcome==='playing'){await setAim(p,{angle:95,power:0});await p.locator('#launch').tap();await ready(p);}
+assert.equal((await state(p)).outcome,'lost');await p.screenshot({path:'artifacts/loss-phone.png',fullPage:true});await p.locator('#play-again').tap();assert.equal((await state(p)).shotsUsed,0);
+assert.deepEqual(errors,[]);const report={desktop:'passed',phone:'passed',openingMs,errors,checks:['physical angle/power affect destination','real mouse and touch release','deadzone/Escape/cancel/capture loss','no chosen-column picker or landing ghost','no double shot','all eight physical shots reach fixture win','miss spends shot','loss and play again','keyboard aim/power and slider isolation','restart during flight and cascade','one AudioContext and one media source','actual music timer advances','visibility pause/resume','375px primary button fits','native tool adapter validation']};await writeFile('artifacts/browser-report.json',JSON.stringify(report,null,2));console.log(report);await browser.close();

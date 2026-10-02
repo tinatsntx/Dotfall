@@ -1,0 +1,697 @@
+{
+  "project": "DOTFALL",
+  "export_date": "2026-10-02",
+  "state": "Game public; videos prepared; X/YouTube unpublished by Codex; Side Quest not submitted by Codex",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 87,
+      "sha256": "4b54112b3789a935b51b44d61d4eab73b703d9246a468bc7fcce89bb11a06ff9"
+    },
+    {
+      "path": "GROK_HANDOFF.md",
+      "bytes": 10491,
+      "sha256": "95e4f8654a534019327c883776bc7fe8563900e009f374c90d12ac05841f9611"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2062,
+      "sha256": "046f473f02b9f6f020077aeb251cd73e7f3d7681c4bb82f98928dbd8db6f8ff7"
+    },
+    {
+      "path": "START_HERE.md",
+      "bytes": 1253,
+      "sha256": "28e08d290119ce584050e590e5add761d3d5ef55e2cdd895cf1ccd4f914beb3f"
+    },
+    {
+      "path": "game/.gitignore",
+      "bytes": 40,
+      "sha256": "4e4d60442df5efd8d704c4fdb9e1431b2cc98613f0d1b08161c9d5ee5e29576a"
+    },
+    {
+      "path": "game/.openai/hosting.json",
+      "bytes": 106,
+      "sha256": "2f380651f08db19d5f54d129224259e6d35fc1cffc8293aa0468fdcc2bd375d0"
+    },
+    {
+      "path": "game/README.md",
+      "bytes": 3090,
+      "sha256": "ca9cd7a4270f031392759b1a401a6200df5c2933c72d41df455a2135fb9ff05c"
+    },
+    {
+      "path": "game/REVIEW.md",
+      "bytes": 6774,
+      "sha256": "05347abc52b9bee2f6e744047b340765a3ec15cf532475e6dea98c5fe83df461"
+    },
+    {
+      "path": "game/artifacts/Dotfall-review.html",
+      "bytes": 3375554,
+      "sha256": "bdcada56281db26f07192ba2a46cba95434e3374a1c75723a8e32aa0c4aa41d1"
+    },
+    {
+      "path": "game/artifacts/audio-report.json",
+      "bytes": 864,
+      "sha256": "57f0e5177308e065ee10fcc3a50d81b674c767abe44ea7070b4fed18c54e9a9b"
+    },
+    {
+      "path": "game/artifacts/browser-report.json",
+      "bytes": 668,
+      "sha256": "9e6ab74cb63f4c39d0940f32419b02271f715fb90bcb5a16ff34cb63c64768a8"
+    },
+    {
+      "path": "game/artifacts/desktop.png",
+      "bytes": 415240,
+      "sha256": "3aadd286bd47bb045da05f057a37a202bad958b6ccbfdde210f186c67d476db4"
+    },
+    {
+      "path": "game/artifacts/dotfall-sites.tar.gz",
+      "bytes": 2444739,
+      "sha256": "6c886b6116b2f1f7510221d2897d90440025a4dd6052c299f7fd975cd87b19e7"
+    },
+    {
+      "path": "game/artifacts/handoff.json",
+      "bytes": 869,
+      "sha256": "e3533599735db2a1805f9a65518cc143dd9cc44d38853fd9c76c7413749bbb96"
+    },
+    {
+      "path": "game/artifacts/little-orbit.wav",
+      "bytes": 6513276,
+      "sha256": "33bed7348692bd7b7d3fa2532c02a5c0596a7dafbbcc1485f8d2190a7fcb372c"
+    },
+    {
+      "path": "game/artifacts/live-loop-seam.webm",
+      "bytes": 626296,
+      "sha256": "efb0af865377b82d1454525092e76f1b60bf523b09a18842badd5d9803e7daee"
+    },
+    {
+      "path": "game/artifacts/loss-phone.png",
+      "bytes": 315233,
+      "sha256": "aa8b21933944f58b78507b938932a600e81e3d1d2572a819b132b6d634fcf7c6"
+    },
+    {
+      "path": "game/artifacts/music-toggle-report.json",
+      "bytes": 465,
+      "sha256": "b3ff6eb8d8569054abe4813abda565dcba1bf44ec33316dd961cd59c7ec46b3d"
+    },
+    {
+      "path": "game/artifacts/new-1280.png",
+      "bytes": 414151,
+      "sha256": "eadb8d00967a52fd4c1d55b858d172520f955a80b3df19715211d6fa31b1e91b"
+    },
+    {
+      "path": "game/artifacts/new-320.png",
+      "bytes": 274794,
+      "sha256": "d6edaab2a94da963ab4251986caf9509f24c03a6068bf6aa38d3d17b5a9dc37c"
+    },
+    {
+      "path": "game/artifacts/new-375.png",
+      "bytes": 325035,
+      "sha256": "79350b10f5503011bcea6fe5d5b0ef5e1f2d88406f14a0ac6b46161a9c1a8876"
+    },
+    {
+      "path": "game/artifacts/phone.png",
+      "bytes": 325506,
+      "sha256": "1f73b770cdb98204323ac553148bea7d5cb01c373f2e5b92af08a0c3aeb698ea"
+    },
+    {
+      "path": "game/artifacts/review-report.json",
+      "bytes": 200,
+      "sha256": "73b178c2436574f92ff065277df518f8e4de386202236626741e26a82eaffaff"
+    },
+    {
+      "path": "game/artifacts/text-200-phone.png",
+      "bytes": 365330,
+      "sha256": "1c515bf0ea05ac7978ac5f21fced3a27c51db5af1080a217e4b418cc246d4bd3"
+    },
+    {
+      "path": "game/artifacts/win.png",
+      "bytes": 384281,
+      "sha256": "90cb413dbe49e8f11080ac9fe78f64fae478b04923a4354b6085e730cdda9624"
+    },
+    {
+      "path": "game/dist/audio.js",
+      "bytes": 11576,
+      "sha256": "d259211d1ee54f8b4a3d5b46b74b0202d421055483d895f571f13c344f1f197a"
+    },
+    {
+      "path": "game/dist/dotfall-plush-atlas.png",
+      "bytes": 1750086,
+      "sha256": "19fc75486ca60b42bf8c2d8eb0f824c66969db7ac72aa9a36613d62c046e6ef7"
+    },
+    {
+      "path": "game/dist/dotling.js",
+      "bytes": 594,
+      "sha256": "140085ebdf006ff60ba834f22618330a35e3feea391d9a5b3bb03f0bd7b10124"
+    },
+    {
+      "path": "game/dist/engine.js",
+      "bytes": 4363,
+      "sha256": "6354d6d683f537a4007e6bb86a5ec5f7e12840c11888ee66cc5f72f285b610f4"
+    },
+    {
+      "path": "game/dist/index.html",
+      "bytes": 4464,
+      "sha256": "0bc2ce7405b2f0a75affcb35ae8458c9c8f15d19a70ac37bc4582b4f41d88ad4"
+    },
+    {
+      "path": "game/dist/little-orbit.mp3",
+      "bytes": 739724,
+      "sha256": "abe58f15277d1e312060bc211a711c72fbc5925a7bb211cdbc4a5ce17ca3549f"
+    },
+    {
+      "path": "game/dist/main.js",
+      "bytes": 19800,
+      "sha256": "8b074a0a0c608d4053d58d11fe3270d062a674667ea97bc4c9816eb77edcf5e7"
+    },
+    {
+      "path": "game/dist/physics.js",
+      "bytes": 3302,
+      "sha256": "2c2335150748402110be6c0bceec719b436c0f7e87d04a0665af6e95a3769b6f"
+    },
+    {
+      "path": "game/dist/side-quest-entry.mp4",
+      "bytes": 3061409,
+      "sha256": "0bc6c3a366c8e5c90168a55f1ffce9063e66fbb9474f94b59e2ef814aaaea49b"
+    },
+    {
+      "path": "game/dist/style.css",
+      "bytes": 12224,
+      "sha256": "4e7243080bec4c225b12dd085af4a389260a21699674c6d11d6ed8cd6068e716"
+    },
+    {
+      "path": "game/package-lock.json",
+      "bytes": 697,
+      "sha256": "4ee1fa190c738474c3f75b5a5939d230e05cbabe0b530f8808b050654fcdbd5e"
+    },
+    {
+      "path": "game/package.json",
+      "bytes": 302,
+      "sha256": "4a7eeb8ae756573e7f9c93c9865ff416108a51242d3c658b3bdd7f97b4c7e770"
+    },
+    {
+      "path": "game/scripts/build.mjs",
+      "bytes": 1215,
+      "sha256": "5deca1c98c9e4588648dfb5e2890b1b8b90e5df307b03f914dd693c0afe3b4ae"
+    },
+    {
+      "path": "game/scripts/serve.mjs",
+      "bytes": 767,
+      "sha256": "604b38e92689f1e92b3691f8923f588940cecc409774707f88495abd4c405b60"
+    },
+    {
+      "path": "game/src/audio.ts",
+      "bytes": 9540,
+      "sha256": "8de01f7064806e27123672ddd1c97cef06d7575ac24dd07c6e528a428efddf32"
+    },
+    {
+      "path": "game/src/dotfall-plush-atlas.png",
+      "bytes": 1750086,
+      "sha256": "19fc75486ca60b42bf8c2d8eb0f824c66969db7ac72aa9a36613d62c046e6ef7"
+    },
+    {
+      "path": "game/src/dotling.ts",
+      "bytes": 627,
+      "sha256": "17f8eb19e1d6ef6ffa6f801f6dc32ac3bc9edb42d221a3c24084c2d9e3e68e02"
+    },
+    {
+      "path": "game/src/engine.ts",
+      "bytes": 4644,
+      "sha256": "1573336d6cd7f1755fa46ce4b36eec523be7e096a23b2dc0a81ba2b9b37d3a32"
+    },
+    {
+      "path": "game/src/index.html",
+      "bytes": 4464,
+      "sha256": "0bc2ce7405b2f0a75affcb35ae8458c9c8f15d19a70ac37bc4582b4f41d88ad4"
+    },
+    {
+      "path": "game/src/little-orbit.mp3",
+      "bytes": 739724,
+      "sha256": "abe58f15277d1e312060bc211a711c72fbc5925a7bb211cdbc4a5ce17ca3549f"
+    },
+    {
+      "path": "game/src/main.ts",
+      "bytes": 17794,
+      "sha256": "df1d3afd0e646f04181e68a24acb4af2f7a4789b9556b52170dbae295c41b9a5"
+    },
+    {
+      "path": "game/src/physics.ts",
+      "bytes": 2375,
+      "sha256": "97644f24da07f017299718b832c65d540b0aee246d5724d6966ce8ab99bdf766"
+    },
+    {
+      "path": "game/src/side-quest-entry.mp4",
+      "bytes": 3061409,
+      "sha256": "0bc6c3a366c8e5c90168a55f1ffce9063e66fbb9474f94b59e2ef814aaaea49b"
+    },
+    {
+      "path": "game/src/style.css",
+      "bytes": 12224,
+      "sha256": "4e7243080bec4c225b12dd085af4a389260a21699674c6d11d6ed8cd6068e716"
+    },
+    {
+      "path": "game/tests/audio-check.mjs",
+      "bytes": 3818,
+      "sha256": "da0b9bb8988f17126618f2a25736e61e1ef86a828a7399d9476025ba8153b557"
+    },
+    {
+      "path": "game/tests/browser-helpers.mjs",
+      "bytes": 2022,
+      "sha256": "38ac2373c16c38baeeb773673e80130dc98e7f760cefe4154c3e2305865515c5"
+    },
+    {
+      "path": "game/tests/browser-smoke.mjs",
+      "bytes": 7930,
+      "sha256": "1acd4a40114ee5a30ece54772c2577c4ee2e08e1b705977756ef6ebd62aae679"
+    },
+    {
+      "path": "game/tests/engine.test.mjs",
+      "bytes": 3978,
+      "sha256": "2b7e098857345ba02cd6b9f4978efe4acaea4bfc384568045d358530eb74631b"
+    },
+    {
+      "path": "game/tests/music-toggle-check.mjs",
+      "bytes": 5114,
+      "sha256": "fd14687cc52459d732fc20d10410b9c377b9545fc1a19167d531cafede074e29"
+    },
+    {
+      "path": "game/tests/physics.test.mjs",
+      "bytes": 2338,
+      "sha256": "82f8083580c6c22050c04daa9ca5b48ae68142000ed1fd1900ab871875f493f1"
+    },
+    {
+      "path": "game/tests/review-check.mjs",
+      "bytes": 3210,
+      "sha256": "1f072b3f4f7f1e683c29be1151df9f0a72ea774cdca708641934f5e17584af59"
+    },
+    {
+      "path": "game/tsconfig.json",
+      "bytes": 226,
+      "sha256": "7864e57b203d99af2a8b1942f71abaa854d9d5c62421690eebee60a1c6389e96"
+    },
+    {
+      "path": "references/Dotfall_Build_Prompt_v2.txt",
+      "bytes": 10768,
+      "sha256": "d7c7c0763fa870a97684f3c9a7f265f9467313bc71818a2d32f5fe9175dfb852"
+    },
+    {
+      "path": "references/Dotfall_Codex_Handoff_v2.md",
+      "bytes": 26234,
+      "sha256": "4944409dd241291f52adeea08736dec7892ba9ee9b6d9c9309ab287e863c4047"
+    },
+    {
+      "path": "references/Original_User_Request.txt",
+      "bytes": 10967,
+      "sha256": "1ac5f85ebed04a54b1be214a64ae0cca85309f286188d6157b21b97e8876c259"
+    },
+    {
+      "path": "references/README.md",
+      "bytes": 398,
+      "sha256": "de64d1d6b39aab9e695a0603753521193e33ec6325138e1b2cf99d543bc7e9de"
+    },
+    {
+      "path": "submission/RECEIPTS.md",
+      "bytes": 648,
+      "sha256": "4555ffe42af42f305bb0c14c47b03b73acf8a9ac9a2b35d1367891122723f988"
+    },
+    {
+      "path": "tools/verify-package.py",
+      "bytes": 503,
+      "sha256": "6454d6677fa070f4b1bba36c29c8928b8936e0e08c21902d5bc183865b997e15"
+    },
+    {
+      "path": "video/Dotfall_Side_Quest_Entry_29s.mp4",
+      "bytes": 3061409,
+      "sha256": "0bc6c3a366c8e5c90168a55f1ffce9063e66fbb9474f94b59e2ef814aaaea49b"
+    },
+    {
+      "path": "video/Dotfall_Why_I_Built_It_YouTube.mp4",
+      "bytes": 4312188,
+      "sha256": "f2f21d9b97769a32342d53655f32971270ca40c8b520dbae3d1c8ff7c42eab6c"
+    },
+    {
+      "path": "video/Post_to_X_and_Submit.md",
+      "bytes": 1737,
+      "sha256": "eaf8253f5c10decfd478649391dd9d483b5f70afd00fd5309c948fd904d2ace3"
+    },
+    {
+      "path": "video/READ_ME.txt",
+      "bytes": 1960,
+      "sha256": "5f3f30231a392c09c4725661cfc92f2f6dbb4b9411e4578d65d966d8e39d9fb8"
+    },
+    {
+      "path": "video/REBUILD.md",
+      "bytes": 1617,
+      "sha256": "2de640a9deec4a54a4477591fe366736b6135f5af7ad41c623deebf9cc1b461e"
+    },
+    {
+      "path": "video/X_composer_link.txt",
+      "bytes": 346,
+      "sha256": "53b1805dd76763c2990c05185e1b8ef8d2e4378c5e31d16f6a60ac1daf41a640"
+    },
+    {
+      "path": "video/YouTube_description.txt",
+      "bytes": 872,
+      "sha256": "850539873b6edfe7a5c37a83ac7a5064a110f0cfa206346ac33bf0cf7c571ff2"
+    },
+    {
+      "path": "video/YouTube_thumbnail.jpg",
+      "bytes": 86442,
+      "sha256": "31382b7f9dc3960cc892515b992447731c149ac6ef8c17499fa10e3f3cbf3f97"
+    },
+    {
+      "path": "video/arena.json",
+      "bytes": 56,
+      "sha256": "b5a25ae678599cdd971b044e0572655c2f36e84ef8d0a61dc507964146b548a4"
+    },
+    {
+      "path": "video/caption.txt",
+      "bytes": 872,
+      "sha256": "850539873b6edfe7a5c37a83ac7a5064a110f0cfa206346ac33bf0cf7c571ff2"
+    },
+    {
+      "path": "video/download-tts-assets.py",
+      "bytes": 691,
+      "sha256": "3db0f57cd93209d6dea5c0d23d090650ca8d68abd37ead050cf44a5598307a1c"
+    },
+    {
+      "path": "video/entry-caption.txt",
+      "bytes": 293,
+      "sha256": "ff4698aa96110ce823243ca7e8f726c24086db8248e4269cc6dc110b6d43194a"
+    },
+    {
+      "path": "video/entry-captions.srt",
+      "bytes": 562,
+      "sha256": "f3aed170c827a91a15e810ec8d4580f01187162851c2d27fef3c39fe78dfa209"
+    },
+    {
+      "path": "video/entry-contact-sheet.png",
+      "bytes": 308770,
+      "sha256": "d371cdfba6f52063b374a637dd009de53418af570179dad14177c9be2388b7d5"
+    },
+    {
+      "path": "video/entry-narration-raw.wav",
+      "bytes": 1259686,
+      "sha256": "ac0b723d4ad9aaf29990cff79c604b5ee674f2b50344b04735363d1ba85a780a"
+    },
+    {
+      "path": "video/entry-narration.wav",
+      "bytes": 2781762,
+      "sha256": "2f31f4c04341b9d5fe54f4c22542961513a287c61f6c8a28bd30d1d478b7fc2a"
+    },
+    {
+      "path": "video/entry-overlay-00.png",
+      "bytes": 61866,
+      "sha256": "51ca447b650a50d6d6e9459ba15126b6b71312f3cc965b1379914641e897c8cc"
+    },
+    {
+      "path": "video/entry-overlay-01.png",
+      "bytes": 61007,
+      "sha256": "ee8ea25b265e93e814aa0eec1cb0f2e4750619a4ce371e9efbe73c129b502344"
+    },
+    {
+      "path": "video/entry-overlay-02.png",
+      "bytes": 43277,
+      "sha256": "c64c527501cb5e20b9ae04ccc0d31212f2539dfc433970734d885fde7c9033b1"
+    },
+    {
+      "path": "video/entry-overlay-03.png",
+      "bytes": 49455,
+      "sha256": "80ffff7832bee5617393e9c9b7a5afa65aaca8c828e5aa00e40166f5b48ec612"
+    },
+    {
+      "path": "video/entry-overlay-04.png",
+      "bytes": 45426,
+      "sha256": "badd123269162188964b1425d239fc239d741db632e1d3e78bccdc1833004c2d"
+    },
+    {
+      "path": "video/entry-overlay-05.png",
+      "bytes": 44129,
+      "sha256": "555dd56125a18c1a422d4f4ceff4588ce7b1941803354dbd7676c640c0a39b00"
+    },
+    {
+      "path": "video/entry-overlays.txt",
+      "bytes": 491,
+      "sha256": "e834494b5d27b48cb0bee94a5a3f207fd87f36f4bdf9a9dc9dc88b03f9e5b760"
+    },
+    {
+      "path": "video/entry-review-0.png",
+      "bytes": 709267,
+      "sha256": "eeabf470f9d775a31d1b7fa67eda8d9e938b8522c8b10402258fcd3c315d8b94"
+    },
+    {
+      "path": "video/entry-review-1.png",
+      "bytes": 748234,
+      "sha256": "d5c4c0cd7c01d410361cb7fd18fab8b37fa6af30f3d0955445071df9470f2e87"
+    },
+    {
+      "path": "video/entry-review-2.png",
+      "bytes": 773056,
+      "sha256": "1fa10d0ce63a212beab7b242052c73df1f3c8f72ef0e2a802345e0f09c7f536e"
+    },
+    {
+      "path": "video/entry-review-3.png",
+      "bytes": 724527,
+      "sha256": "215d81ff22c7a05175111675e14f632cc324785462fd4fce626e8a8d2686298a"
+    },
+    {
+      "path": "video/entry-timeline-raw.json",
+      "bytes": 1649,
+      "sha256": "95b453489435e9c08da5c3e10c5d74db98fefda432142817b7469b6280726166"
+    },
+    {
+      "path": "video/entry-timeline.json",
+      "bytes": 1665,
+      "sha256": "588be107627c5ada1b5db9fe551bdf95887608420ed4b9bd107bbe343122d780"
+    },
+    {
+      "path": "video/fonts/DejaVuSans-Bold.ttf",
+      "bytes": 708920,
+      "sha256": "a4c5bc453ca281d90ea079e596da7ae0dfeb5777497c29ec254e76d97ff6f890"
+    },
+    {
+      "path": "video/fonts/DejaVuSans.ttf",
+      "bytes": 759720,
+      "sha256": "57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e"
+    },
+    {
+      "path": "video/fonts/LICENSE.txt",
+      "bytes": 3859,
+      "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9"
+    },
+    {
+      "path": "video/gameplay-still.png",
+      "bytes": 417447,
+      "sha256": "ae1dd09c58e9cf091f39f6c08520fb1eb28b863c082b18f317c4dd94d0b0df8e"
+    },
+    {
+      "path": "video/gameplay.webm",
+      "bytes": 4036171,
+      "sha256": "8662fb94441f2c051beffb733e404bd524e968549a48f1581b307ce089002a62"
+    },
+    {
+      "path": "video/make-narration.py",
+      "bytes": 3670,
+      "sha256": "a121af76381f6598fa582968e5395f9df2a72be4e366f15a6b01fb6d36219fb8"
+    },
+    {
+      "path": "video/record-gameplay.mjs",
+      "bytes": 4557,
+      "sha256": "29a23038c6630b5761730faaa12834a6891e0c6b11dacc2b9320b8ecfb44fbc4"
+    },
+    {
+      "path": "video/recording-report.json",
+      "bytes": 598,
+      "sha256": "ddadb1de6cb5a8a2f9a99410bb71e0186b186e9c4d9f2768211ae2b52b1446c2"
+    },
+    {
+      "path": "video/render-video.py",
+      "bytes": 6020,
+      "sha256": "4ac9ce8bb4c961dada6bf290a2091aaeb210f94c302796cc14e0a8f99d4e9787"
+    },
+    {
+      "path": "video/requirements.txt",
+      "bytes": 63,
+      "sha256": "5145d46a8fb3e1092fcd36bf7bdda9f76a841932b207f8fc5a528d3778932a7c"
+    },
+    {
+      "path": "video/source/cloud-originals/make-narration.py",
+      "bytes": 3646,
+      "sha256": "815704bbff93179761adbd335fb776259696ddbc44734f03161d96c807e47fed"
+    },
+    {
+      "path": "video/source/cloud-originals/record-gameplay.mjs",
+      "bytes": 4557,
+      "sha256": "29a23038c6630b5761730faaa12834a6891e0c6b11dacc2b9320b8ecfb44fbc4"
+    },
+    {
+      "path": "video/source/cloud-originals/render-video.py",
+      "bytes": 6057,
+      "sha256": "792615beeabfb3c09b1efdc31c85cfbdbff988704159382d1913647d70edd423"
+    },
+    {
+      "path": "video/source/cloud-originals/verify-video.py",
+      "bytes": 3708,
+      "sha256": "9ffcfed5c1eeb32fb5cc78abbf88319a5da6602b3943afc62e1dc2931788cdef"
+    },
+    {
+      "path": "video/story.md",
+      "bytes": 949,
+      "sha256": "5e71b1aa144f5c42bcc157e91cab3e6025ce438ea03fc55de270420427922659"
+    },
+    {
+      "path": "video/submission-status.json",
+      "bytes": 2733,
+      "sha256": "7e8250e0c5db49d5c752a41d43a332e224902c38047df2a3c574fdebb84a2c28"
+    },
+    {
+      "path": "video/tts-assets.json",
+      "bytes": 522,
+      "sha256": "37ca1fb339b129cc5e1b9c1bd7c5ab81803ee30ee7626688eb486a49c085c462"
+    },
+    {
+      "path": "video/verify-video.py",
+      "bytes": 3723,
+      "sha256": "6590b75df7fe4f402b554bbcbb50b0f19df16ef4dc43710f6adf6b0d76bede4d"
+    },
+    {
+      "path": "video/video-verification.json",
+      "bytes": 1863,
+      "sha256": "e224060147d2e4477b6af813a7a36c86a7b8cb3f26ef200040793362dc273a4d"
+    },
+    {
+      "path": "video/voice-assets-v1.json",
+      "bytes": 822,
+      "sha256": "d7ceceb129c6a3cf205e7f990ebc757a249b52cdc0451aec4512b6828396532f"
+    },
+    {
+      "path": "video/voice-assets.json",
+      "bytes": 577,
+      "sha256": "0a882e9081f12149e694d3036cc09c7be088e992c824d0dcb592014de3146ac0"
+    },
+    {
+      "path": "video/youtube-captions.srt",
+      "bytes": 1353,
+      "sha256": "ff0e1608af03b6ee31ab91ded5599f30067772da4c41b7cab839bc445cb71d45"
+    },
+    {
+      "path": "video/youtube-contact-sheet.png",
+      "bytes": 310397,
+      "sha256": "9f866e80e2fc35be74984dc2dcc6f03de6fa860aee64aa8978bf0a5448d216e1"
+    },
+    {
+      "path": "video/youtube-narration-raw.wav",
+      "bytes": 2762820,
+      "sha256": "11eb2af9e7e933f7e3e1968bd4f576031dc455b59c01b4ab12510c5c78ec2b2a"
+    },
+    {
+      "path": "video/youtube-narration.wav",
+      "bytes": 5525630,
+      "sha256": "16717c8026b253acfa9a00a612463f7ccdbb6f32ab7c7925f205c943927a599a"
+    },
+    {
+      "path": "video/youtube-overlay-00.png",
+      "bytes": 65665,
+      "sha256": "61458ed8a68485238947547f7b6933fc2ec66271504b03952eda4d40f06a9307"
+    },
+    {
+      "path": "video/youtube-overlay-01.png",
+      "bytes": 57234,
+      "sha256": "7057b0c00a8fb0fbfe9b4d44b9f624bd4df223e057f905e68110ba76e66220fe"
+    },
+    {
+      "path": "video/youtube-overlay-02.png",
+      "bytes": 57166,
+      "sha256": "3a2079e9f619f7b41b6e995abc782d2b8f15d032e5a423dc1aa6327ffafb2af8"
+    },
+    {
+      "path": "video/youtube-overlay-03.png",
+      "bytes": 48138,
+      "sha256": "e30cfad2ae87f3c6b4b64dac5d443a5ca1dd7b1ecd137e5596371ce1140b84e2"
+    },
+    {
+      "path": "video/youtube-overlay-04.png",
+      "bytes": 54572,
+      "sha256": "e3a5ac5afe78c5b3ba13e76c7c87f88296d798d6a16171cb8b531b5bfc52f275"
+    },
+    {
+      "path": "video/youtube-overlay-05.png",
+      "bytes": 63982,
+      "sha256": "d668494198ac31ee49703693cbc36cd1abaae9567281e56a00127a579c7312b7"
+    },
+    {
+      "path": "video/youtube-overlay-06.png",
+      "bytes": 52236,
+      "sha256": "97f5c8f3291e50bf2700a02a0c51d2866313f4bcdd50db183c7d8c5edb951f78"
+    },
+    {
+      "path": "video/youtube-overlay-07.png",
+      "bytes": 61154,
+      "sha256": "19ab818fd96f65a24b8970cdb6105f6fd74a99e3f33cb43106075b9790b41520"
+    },
+    {
+      "path": "video/youtube-overlay-08.png",
+      "bytes": 49676,
+      "sha256": "97ef133525335cc341d14c79c4bab2c605c107ccec49cfe2069a61526bfb2e6c"
+    },
+    {
+      "path": "video/youtube-overlay-09.png",
+      "bytes": 56722,
+      "sha256": "5179a39a56d3f22d33d5644f578c5ceae4981de7863e2cce91cb7aa61875acdf"
+    },
+    {
+      "path": "video/youtube-overlay-10.png",
+      "bytes": 56084,
+      "sha256": "f561514dbe418d1989b9994687bbf70e6b23c91d8cc668ce47c51621fa13a6d7"
+    },
+    {
+      "path": "video/youtube-overlay-11.png",
+      "bytes": 48487,
+      "sha256": "3777d5b02a48813c97b15ace3145ba81490a25f437a0892ee1710c763ed0b1cb"
+    },
+    {
+      "path": "video/youtube-overlay-12.png",
+      "bytes": 45573,
+      "sha256": "78a29e54ef483b11d9ab950004b4ad60bfbd5ce92a33dbbeac224fc20ae4a1c1"
+    },
+    {
+      "path": "video/youtube-overlays.txt",
+      "bytes": 1030,
+      "sha256": "aea13aa68b6c331fa88371277db6b5523a4b1060be84bf861b2d3e941387ebdf"
+    },
+    {
+      "path": "video/youtube-review-0.png",
+      "bytes": 519062,
+      "sha256": "4027efac1458ee49341353f35b27240608c9951aa1e2b50b81eb8e1770caba77"
+    },
+    {
+      "path": "video/youtube-review-1.png",
+      "bytes": 514344,
+      "sha256": "aa202d9e520e92691ba715a91ee8a11963a93ed592ef742caaa382b0fec6be8b"
+    },
+    {
+      "path": "video/youtube-review-2.png",
+      "bytes": 493565,
+      "sha256": "15c836aa607c9ccdd1a6d7a45c1eb6184daeb6bcf7d87ab624351a16ae054833"
+    },
+    {
+      "path": "video/youtube-review-3.png",
+      "bytes": 501027,
+      "sha256": "3f6497230a75a996fded57b115ad6fb7d4b2cc8ee8e59e34b7982c5ad6705315"
+    },
+    {
+      "path": "video/youtube-timeline-raw.json",
+      "bytes": 3668,
+      "sha256": "974357b13b97faa733ee9f8211f6a6e1ca607d53cc094954bfa515b98cab810d"
+    },
+    {
+      "path": "video/youtube-timeline.json",
+      "bytes": 3668,
+      "sha256": "7f919b32a500bedbf2d09b89322f9b7b26946de3b8f45eaf1a6dc2cb119c99b1"
+    },
+    {
+      "path": "video/youtube-title.txt",
+      "bytes": 61,
+      "sha256": "3724f2dc038393b1e9ced8b3f7928e74971caa5083b7f9757510f66f4b47506d"
+    }
+  ]
+}

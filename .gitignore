@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+.DS_Store
+video/kokoro-v1.0.int8.onnx
+video/voices-v1.0.bin

@@ -1,0 +1,51 @@
+1
+00:00:00,280 --> 00:00:06,571
+I'm entering the OpenAI DevDay Side Quest sweepstakes for a chance to win an OpenAI prize.
+
+2
+00:00:06,671 --> 00:00:10,757
+I'd always wanted to make a little game, but I'd never created one before.
+
+3
+00:00:10,857 --> 00:00:16,327
+So I tried to one-shot it with GPT-6.1 Sol, using extra-high reasoning.
+
+4
+00:00:16,427 --> 00:00:18,507
+The first attempt didn't quite make it.
+
+5
+00:00:18,607 --> 00:00:23,129
+It took three or four small rounds of edits to get Dotfall to where it is now.
+
+6
+00:00:23,229 --> 00:00:29,464
+It's a short, fun game: pull back, release, bounce off the bumpers, and connect colors to start a cascade.
+
+7
+00:00:29,564 --> 00:00:32,486
+I could keep adding features, but I'm resisting that.
+
+8
+00:00:32,586 --> 00:00:37,370
+For this Side Quest, I wanted to make a small game, enjoy building it, and finish.
+
+9
+00:00:37,470 --> 00:00:41,341
+I built it in the cloud and published it to ChatGPT Sites.
+
+10
+00:00:41,441 --> 00:00:46,506
+At first, I thought I could use the same project for both the game and cloud challenges.
+
+11
+00:00:46,606 --> 00:00:51,330
+Then I saw the rule about entries, so I'm using this project for one Side Quest.
+
+12
+00:00:51,430 --> 00:00:53,947
+I've always thought making a little game would be fun.
+
+13
+00:00:54,047 --> 00:00:56,258
+It was! Thanks for the opportunity.

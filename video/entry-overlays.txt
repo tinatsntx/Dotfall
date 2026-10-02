@@ -1,0 +1,13 @@
+file '/workspace/dotfall-video/entry-overlay-00.png'
+duration 7.37232960
+file '/workspace/dotfall-video/entry-overlay-01.png'
+duration 8.19593345
+file '/workspace/dotfall-video/entry-overlay-02.png'
+duration 2.24404077
+file '/workspace/dotfall-video/entry-overlay-03.png'
+duration 4.38788799
+file '/workspace/dotfall-video/entry-overlay-04.png'
+duration 2.67939462
+file '/workspace/dotfall-video/entry-overlay-05.png'
+duration 4.12041358
+file '/workspace/dotfall-video/entry-overlay-05.png'

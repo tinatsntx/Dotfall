@@ -1,0 +1,53 @@
+{
+  "duration": 29.0,
+  "segments": [
+    {
+      "start": 0.3094212482594262,
+      "end": 7.261822009745627,
+      "chapter": 0,
+      "text": "I'm entering the OpenAI DevDay Side Quest sweepstakes for a chance to win an OpenAI prize.",
+      "headline": "WHY I MADE\nDOTFALL",
+      "detail": "An OpenAI DevDay Side Quest entry."
+    },
+    {
+      "start": 7.372329598409707,
+      "end": 15.457755457503007,
+      "chapter": 1,
+      "text": "I'd never made a game. I tried to one-shot Dotfall with GPT-6.1 Sol, using extra-high reasoning.",
+      "headline": "MY FIRST\nLITTLE GAME",
+      "detail": "GPT-6.1 Sol \u00b7 extra-high reasoning"
+    },
+    {
+      "start": 15.568263046167088,
+      "end": 17.70179622464161,
+      "chapter": 2,
+      "text": "It took three or four small edits.",
+      "headline": "ONE SHOT?\nNOT QUITE.",
+      "detail": "Three or four small rounds of edits."
+    },
+    {
+      "start": 17.81230381330569,
+      "end": 22.089684211863375,
+      "chapter": 5,
+      "text": "I built it in the cloud and published it to ChatGPT Sites.",
+      "headline": "BUILT IN\nTHE CLOUD.",
+      "detail": "Published to ChatGPT Sites."
+    },
+    {
+      "start": 22.200191800527456,
+      "end": 24.769078833509845,
+      "chapter": 4,
+      "text": "I'm entering it once and keeping it small.",
+      "headline": "SMALL\nON PURPOSE.",
+      "detail": "Resisting the urge to keep adding."
+    },
+    {
+      "start": 24.879586422173922,
+      "end": 27.563401347366955,
+      "chapter": 6,
+      "text": "It was fun. Thanks for the opportunity!",
+      "headline": "IT WAS\nFUN.",
+      "detail": "Thanks for the opportunity!"
+    }
+  ]
+}

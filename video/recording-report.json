@@ -1,0 +1,44 @@
+{
+  "errors": [],
+  "arena": {
+    "x": 286.5,
+    "y": 134.40625,
+    "width": 365,
+    "height": 602.40625
+  },
+  "milestones": [
+    {
+      "seconds": 0,
+      "score": 0
+    },
+    {
+      "score": 180
+    },
+    {
+      "score": 300
+    },
+    {
+      "score": 340
+    },
+    {
+      "score": 340
+    },
+    {
+      "score": 340
+    },
+    {
+      "score": 340
+    },
+    {
+      "score": 340
+    },
+    {
+      "score": 580
+    }
+  ],
+  "source": "Actual local DOTFALL version 3 gameplay; same build deployed to ChatGPT Sites.",
+  "last_slider_aim": {
+    "angle": 15,
+    "power": 40
+  }
+}

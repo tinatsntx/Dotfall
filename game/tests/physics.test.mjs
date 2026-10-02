@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newRound,takeShot,missShot} from '../dist/engine.js';
+import {simulateShot,pullAim} from '../dist/physics.js';
+// A generic test search can find a landing. The product has no destination picker.
+function angleFor(board,column){for(let angle=15;angle<=165;angle+=2)for(let power=0;power<=100;power+=5){const shot=simulateShot(board,{angle,power});if(shot.column===column)return{angle,power};}throw new Error(`Unreachable column ${column+1}`);}
+test('angle and pull strength materially change the landing',()=>{const b=newRound().board;assert.equal(simulateShot(b,{angle:65,power:0}).column,2);assert.equal(simulateShot(b,{angle:65,power:70}).column,5);assert.equal(simulateShot(b,{angle:95,power:70}).column,0);assert.deepEqual(pullAim(-30,40,300),{angle:53.13010235415598,power:50/66*100});});
+test('rail and bumper rebounds change the trajectory, and repeated input is deterministic',()=>{const b=newRound().board,before=structuredClone(b),aim={angle:35,power:100},shot=simulateShot(b,aim);assert(shot.rebounds>=3);assert.deepEqual(simulateShot(b,aim),shot);assert(shot.path.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));assert(shot.path.at(-1).t<=6);assert.deepEqual(b,before);});
+test('a physical miss spends exactly one shot without modifying the board or reserves',()=>{const r=newRound(),shot=simulateShot(r.board,{angle:57,power:90});assert.equal(shot.reason,'missed');const after=missShot(r);assert.equal(after.shots,1);assert.deepEqual(after.board,r.board);assert.deepEqual(after.cursors,r.cursors);assert.equal(r.shots,0);let loss=r;for(let i=0;i<16;i++)loss=missShot(loss);assert.equal(loss.outcome,'lost');assert.equal(missShot(loss),null);});
+test('full-stack contact cannot silently append a dot',()=>{const b=Array.from({length:7},()=>Array(8).fill('R'));const shot=simulateShot(b,{angle:95,power:0});assert.equal(shot.column,null);assert.equal(shot.reason,'full');});
+test('every column in the winning fixture is reachable through real angle and power input',()=>{let round=newRound();for(const column of [0,1,3,3,4,0,2,2]){const aim=angleFor(round.board,column),shot=simulateShot(round.board,aim);round=takeShot(round,shot.column).state;}assert.equal(round.outcome,'won');assert.equal(round.score,580);assert.equal(round.shots,8);});

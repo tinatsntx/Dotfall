@@ -1,0 +1,23 @@
+1
+00:00:00,309 --> 00:00:07,262
+I'm entering the OpenAI DevDay Side Quest sweepstakes for a chance to win an OpenAI prize.
+
+2
+00:00:07,372 --> 00:00:15,458
+I'd never made a game. I tried to one-shot Dotfall with GPT-6.1 Sol, using extra-high reasoning.
+
+3
+00:00:15,568 --> 00:00:17,702
+It took three or four small edits.
+
+4
+00:00:17,812 --> 00:00:22,090
+I built it in the cloud and published it to ChatGPT Sites.
+
+5
+00:00:22,200 --> 00:00:24,769
+I'm entering it once and keeping it small.
+
+6
+00:00:24,880 --> 00:00:27,563
+It was fun. Thanks for the opportunity!

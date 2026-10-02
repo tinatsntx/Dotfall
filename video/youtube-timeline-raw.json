@@ -1,0 +1,109 @@
+{
+  "duration": 57.55783333333333,
+  "segments": [
+    {
+      "start": 0.28,
+      "end": 6.5713333333333335,
+      "chapter": 0,
+      "text": "I'm entering the OpenAI DevDay Side Quest sweepstakes for a chance to win an OpenAI prize.",
+      "headline": "WHY I MADE\nDOTFALL",
+      "detail": "An OpenAI DevDay Side Quest entry."
+    },
+    {
+      "start": 6.671333333333333,
+      "end": 10.756666666666668,
+      "chapter": 1,
+      "text": "I'd always wanted to make a little game, but I'd never created one before.",
+      "headline": "MY FIRST\nLITTLE GAME",
+      "detail": "GPT-6.1 Sol \u00b7 extra-high reasoning"
+    },
+    {
+      "start": 10.856666666666666,
+      "end": 16.327333333333332,
+      "chapter": 1,
+      "text": "So I tried to one-shot it with GPT-6.1 Sol, using extra-high reasoning.",
+      "headline": "MY FIRST\nLITTLE GAME",
+      "detail": "GPT-6.1 Sol \u00b7 extra-high reasoning"
+    },
+    {
+      "start": 16.42733333333333,
+      "end": 18.507333333333328,
+      "chapter": 2,
+      "text": "The first attempt didn't quite make it.",
+      "headline": "ONE SHOT?\nNOT QUITE.",
+      "detail": "Three or four small rounds of edits."
+    },
+    {
+      "start": 18.60733333333333,
+      "end": 23.129291666666663,
+      "chapter": 2,
+      "text": "It took three or four small rounds of edits to get Dotfall to where it is now.",
+      "headline": "ONE SHOT?\nNOT QUITE.",
+      "detail": "Three or four small rounds of edits."
+    },
+    {
+      "start": 23.22929166666666,
+      "end": 29.463958333333327,
+      "chapter": 3,
+      "text": "It's a short, fun game: pull back, release, bounce off the bumpers, and connect colors to start a cascade.",
+      "headline": "SLING.\nREBOUND.\nCASCADE.",
+      "detail": "A short, fun game."
+    },
+    {
+      "start": 29.56395833333333,
+      "end": 32.48591666666666,
+      "chapter": 4,
+      "text": "I could keep adding features, but I'm resisting that.",
+      "headline": "SMALL\nON PURPOSE.",
+      "detail": "Resisting the urge to keep adding."
+    },
+    {
+      "start": 32.58591666666666,
+      "end": 37.36991666666666,
+      "chapter": 4,
+      "text": "For this Side Quest, I wanted to make a small game, enjoy building it, and finish.",
+      "headline": "SMALL\nON PURPOSE.",
+      "detail": "Resisting the urge to keep adding."
+    },
+    {
+      "start": 37.46991666666666,
+      "end": 41.34058333333333,
+      "chapter": 5,
+      "text": "I built it in the cloud and published it to ChatGPT Sites.",
+      "headline": "BUILT IN\nTHE CLOUD.",
+      "detail": "Published to ChatGPT Sites."
+    },
+    {
+      "start": 41.44058333333333,
+      "end": 46.505916666666664,
+      "chapter": 5,
+      "text": "At first, I thought I could use the same project for both the game and cloud challenges.",
+      "headline": "BUILT IN\nTHE CLOUD.",
+      "detail": "Published to ChatGPT Sites."
+    },
+    {
+      "start": 46.60591666666666,
+      "end": 51.32991666666666,
+      "chapter": 5,
+      "text": "Then I saw the rule about entries, so I'm using this project for one Side Quest.",
+      "headline": "BUILT IN\nTHE CLOUD.",
+      "detail": "Published to ChatGPT Sites."
+    },
+    {
+      "start": 51.42991666666666,
+      "end": 53.946541666666654,
+      "chapter": 6,
+      "text": "I've always thought making a little game would be fun.",
+      "headline": "IT WAS\nFUN.",
+      "detail": "Thanks for the opportunity!"
+    },
+    {
+      "start": 54.046541666666656,
+      "end": 56.25783333333332,
+      "chapter": 6,
+      "text": "It was! Thanks for the opportunity.",
+      "headline": "IT WAS\nFUN.",
+      "detail": "Thanks for the opportunity!"
+    }
+  ]
+}

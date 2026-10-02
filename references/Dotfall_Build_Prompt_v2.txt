@@ -1,0 +1,201 @@
+Build “Dotfall — Sling. Connect. Cascade.” as a playable website for @Sites.
+Pull back a cute dotling, launch it into a column, connect four colors, and trigger musical cascades.
+
+DEFINITION OF DONE
+Complete one polished, restartable single-player level with real gameplay,
+original character art, a real background-music loop, and tested win/loss states.
+Build, run, test, and repair it in this session; do not stop at a plan or mockup.
+Save a reviewable Sites version without deploying or publishing it.
+
+PRIORITIES AND SCOPE
+MUST: correct rules and exact acceptance route; mouse/touch/keyboard controls;
+responsive board; four recognizable dotlings; music plus mute/volume controls;
+win/loss panel and Play again; saved review version.
+SHOULD: expressive faces, soft landing bounce, clear aiming guide, cascade feedback.
+CUT FIRST: extra particles, decorative backgrounds, elaborate character animation.
+Omit best-score storage, tutorial overlays, extra levels, power-ups, and menus.
+
+Work in a new, isolated Dotfall project, not an existing application's repository.
+Do not modify Clinic-Case-Manager or any of its files. Use the supported Sites
+starter and the simplest suitable frontend, preferably TypeScript with SVG/CSS.
+No GitHub remote, backend, accounts, database, multiplayer, AI calls, external
+asset services, physics engine, or 3D engine. This is a general-audience puzzle,
+not a product targeting children under 13 or the applicable age of digital consent.
+No third-party game names, copied characters, or OpenAI art/branding in the UI.
+
+RULES — IMPLEMENT THESE BEFORE DECORATIVE POLISH
+The board is 7 columns by 8 rows. Pieces stack on the bottom.
+Colors: R=coral, B=periwinkle blue, G=mint green, Y=gold.
+The goal is to collect at least 6 of EACH color within 16 valid shots.
+Keep uncapped collected totals internally; show remaining=max(0,6-collected).
+Completed colors still clear, score, and open space. They are not disabled.
+
+Use exactly the board, queue, and finite column reserves below. Do not retune them.
+Do not refill before the first shot. Read the queue from left to right.
+A valid shot appends its piece above the chosen column's stack and consumes one
+shot and one queue entry. Full columns and canceled gestures consume nothing.
+
+Resolve EACH valid shot completely:
+1. Find every horizontal, vertical, and both-diagonal straight run of 4 or more
+   identical pieces. Connected blobs alone do not qualify.
+2. Remove the union of all matching cells simultaneously. Count overlaps once.
+   Wave 1 scores 10 per removed piece, wave 2 scores 20, wave 3 scores 30, etc.
+3. Apply gravity, preserving survivor order in each column. Scan and clear again
+   until no matches remain.
+4. Then perform ONE refill batch: visit columns left to right. Any column below
+   height 4 draws from its OWN reserve, leftmost unused character first, until
+   height 4 or its reserve is exhausted. Append each new piece above its stack.
+   Finish the entire batch BEFORE checking for matches. Never reset reserves.
+5. If that batch creates matches, resume steps 1-4. Reserve-generated clears
+   count toward goals and continue this shot's wave multiplier.
+   Otherwise resolution ends. Empty reserves leave empty space.
+6. Only now check victory, then loss. Victory takes priority on the final shot.
+   Lose if fewer than all goals are complete and either 16 shots have been used
+   or every column is full. Otherwise offer the next shot.
+The multiplier resets for the next shot, not between refill batches.
+There is no extra victory, drop, or unused-shot score bonus.
+
+LEVEL DATA — KEEP LITERAL
+Initial board, rows TOP TO BOTTOM; "." means empty:
+.......
+.......
+.......
+.BBB...
+.RRRBGY
+GYBGYBG
+YBGYBGY
+BGYBGYG
+
+Shot queue, exactly 16 pieces:
+RYGBGYRBRYGGBYBR
+
+Reserves, columns 1-7 from LEFT TO RIGHT; each string is consumed LEFT TO RIGHT:
+1: YRYGBY
+2: YYBGRY
+3: GRGYYG
+4: RGYRBY
+5: BBRYGR
+6: RYRBBR
+7: GGYBRR
+
+Start every reserve cursor at zero. Play again/Restart restores the board,
+queue position, all reserve cursors, shots, collected totals, and score.
+
+INPUT AND ROUND FLOW
+Show the current piece, the next two pieces, shots remaining, color goals,
+score, and cascade multiplier. Include one quiet initial hint: "Try column 1."
+
+Use Pointer Events with pointer capture for the slingshot.
+Let A be the launcher's center and w the rendered board width divided by 7.
+During a drag:
+  zeroBasedColumn = clamp(round(3 + (A.x - pointer.x) / w), 0, 6)
+Pulling left therefore aims right. Use consistent viewport/CSS coordinates.
+Show the chosen column, an arc, and a ghost at the actual landing cell.
+Pull distance affects the visual stretch, not the rules or landing position.
+Release commits only if the pointer is at least 12 CSS pixels from A.
+Returning inside that dead zone, Escape, pointercancel, or capture loss before
+commit cancels. An unavailable column does not consume a shot.
+
+Also support tap/click a column then Launch, and Left/Right plus Enter/Space
+when game controls have focus. Provide visible focus, text labels, and an
+accessible status summary. Do not intercept keys while unrelated controls
+such as the music-volume slider are focused.
+
+Use an explicit state sequence: ready -> aiming/flight -> resolving -> ready/end.
+Lock shot input during flight, clears, gravity, and refills. Keep Restart and
+audio controls available. Restart cancels pending animation callbacks so an old
+turn cannot mutate the new round. Keep rule results independent of animation.
+Allow no overlapping shots or double-submission from pointer/click events.
+
+Use a guided flight over the board, then down into the selected column.
+Aim for 2.5-3.2 seconds from releasing the opening shot to the next ready state,
+including both real clear waves and refill. Single-wave turns should feel brisk.
+Respect reduced motion with short fades/state changes instead of flight/bounce;
+never flash the screen. Use a clear "You did it!" or "Try again" panel with final
+score and Play again, and keep the board visible behind it.
+
+LOOK
+Make the game itself dominate the first screen, not a marketing landing page.
+Use a warm off-white background, a soft lavender board frame, rounded controls,
+and readable contrast. Fit the board and primary controls on a narrow phone.
+Create original SVG dotlings with distinct silhouettes, markings, and faces:
+- Pip / R: coral, round, heart marking.
+- Bloop / B: periwinkle, pill-shaped, diamond marking.
+- Sprig / G: mint, rounded-square, leaf marking.
+- Sunny / Y: gold, softly scalloped, star marking.
+All use identical gameplay rules. Color must not be the only identifier.
+Use eyes that follow the aim, a little squash during pullback, a landing bounce,
+and a pleased expression when matching. Simplify animation before cutting gameplay.
+
+MUSIC AND EFFECTS — REQUIRED, NOT PLACEHOLDERS
+Compose and implement an original, seamless 16-bar instrumental loop in 4/4 at
+104 BPM, about 37 seconds long. Style: soft arcade-pop with a bell/marimba-like
+lead, warm chord pad, rounded bass, and light kick/snare/shaker percussion.
+Use two related 8-bar phrases with melodic variation, rests, and a small fill.
+Suggested harmony: Cmaj7, Am7, Fmaj7, G6, two bars each, repeated with variation.
+Author a fixed melody and arrangement. Do not copy an existing tune or substitute
+a two-second beep pattern, isolated effects, silence, or a future music TODO.
+Avoid harsh square-wave bleeps and an over-loud mix.
+
+Use ordinary browser Web Audio, with note data and synthesis in the source.
+Prefer rendering the short arrangement once to a reusable loop buffer; otherwise
+schedule against the audio clock. Do not use a frame timer as the musical clock.
+Use soft attack/release envelopes, conservative gains, and a clean loop boundary.
+No external music downloads, paid APIs, API keys, or additional audio framework.
+
+Use a Play button to start the round and create/resume audio from that user gesture.
+Show Music on/off, a music-volume slider starting at 25%, and Effects on/off;
+allow both to be disabled before Play. No audio before user interaction.
+Provide soft launch/landing sounds, rising in-key cascade chimes, and brief
+win/loss cadences. Background music must remain quieter than gameplay feedback.
+Use one live AudioContext and at most one music loop, even after repeated restarts.
+Pause audio while the tab is hidden; resume only when permitted and still enabled.
+Catch audio failures and keep the game playable, with a visible Enable audio
+control when appropriate. Do not mistake browser-blocked playback for a reason
+to omit music. Keep audio code separate from board rules.
+
+TESTS
+Keep the board engine independent of the UI. Use the lightest available test runner.
+A compact table-driven suite should cover line directions/overlap, gravity,
+reserve order/exhaustion, final-shot victory priority, loss, and clean restart.
+
+Mandatory acceptance checks:
+- The initial board contains zero matches.
+- R into column 1 clears exactly 4 R, then exactly 7 B: 180 points.
+  The subsequent refill creates NO extra opening clear.
+- After that opening and refill the board is:
+  .......
+  .......
+  .......
+  .......
+  RYRRBGY
+  YYGGYBG
+  GYGYBGY
+  YGYBGYG
+- From a fresh start, play these ONE-BASED columns:
+  [1, 2, 4, 4, 5, 1, 3, 3]
+  Scores after each complete shot must be:
+  [180, 300, 340, 340, 340, 340, 340, 580]
+  The game wins on shot 8, not earlier; 8 shots remain.
+  Uncapped collected totals: R=8, B=11, G=8, Y=8.
+  Final reserve cursors: [4, 6, 5, 4, 2, 1, 0].
+These are rule-derived results, not a scripted demo. Never special-case the route
+or change the fixtures/expected results to conceal an implementation error.
+
+Do one desktop and one narrow-phone browser smoke pass with available tools:
+play the opening, verify a drag cancellation and no double shot, use the
+tap/keyboard alternative, reach an end panel, restart during resolution,
+and check audio controls and absence of duplicated music after restart.
+Check at least one full music loop and its seam if audio playback/capture is
+available. Otherwise mark listening quality as unverified; a passing node test
+is not proof that the music sounds good. Fix observed errors and state checks
+that could not be run.
+
+DELIVERY
+Save a reviewable Sites version and show the available private/local preview.
+Do NOT deploy, publish, change public access, or submit a contest entry.
+Do not deploy just to obtain a preview URL: deployment is not a private preview.
+If this surface cannot manage Sites, leave the tested portable project ready
+and report the exact blocker and the next Sites step; do not invent a URL.
+Finish with the preview/version reference, tests actually run, audio-verification
+status, any remaining limitation, and the next review/publishing step.

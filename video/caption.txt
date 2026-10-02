@@ -1,0 +1,11 @@
+#OpenAISideQuest - Sweepstakes entry for a chance to win.
+
+I'm entering the OpenAI DevDay Side Quest sweepstakes for a chance to win an OpenAI prize.
+
+I had never made a game before, so I tried to one-shot DOTFALL with GPT-6.1 Sol using extra-high reasoning. It took three or four small rounds of edits to get it here. It's a short, fun slingshot/pinball puzzle, and I'm resisting the urge to keep adding features.
+
+I built it in the cloud and published it to ChatGPT Sites. I initially thought the project could count for both the game and cloud challenges, but I'm using it for one Side Quest. Making a little game was something I'd always wanted to try. It was fun. Thanks for the opportunity!
+
+DOTFALL: https://dotfall.tinatsntx.chatgpt.site/
+
+Video uses AI narration of my supplied story and actual DOTFALL gameplay. Music: original DOTFALL soundtrack, Little Orbit.
