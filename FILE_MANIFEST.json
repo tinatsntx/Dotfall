@@ -1,7 +1,7 @@
 {
   "project": "DOTFALL",
   "export_date": "2026-10-02",
-  "state": "Five-room update built locally and unpublished; live Site unchanged; owner reports side quest already submitted; do not resubmit",
+  "state": "Five-room update published to the existing DOTFALL Site as version 5; release proof in game/RELEASE.md; owner reports side quest already submitted; do not resubmit",
   "files": [
     {
       "path": ".gitignore",
@@ -15,8 +15,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 2416,
-      "sha256": "17994f2264d5c6c7d42e790010097e7c483b6e574d00e7ddcc8c2e873c978257"
+      "bytes": 2393,
+      "sha256": "aa42f97720309848730d7c77d30d12390badf66d8a1cd4a053a3314f1bd57628"
     },
     {
       "path": "START_HERE.md",
@@ -35,13 +35,18 @@
     },
     {
       "path": "game/LOCAL_HANDOFF.md",
-      "bytes": 8671,
-      "sha256": "17ea3d8f3be725382a9c8c558786b7b08331cd57c60cb788f4a66b3d6c5e87ad"
+      "bytes": 9035,
+      "sha256": "a79c3671a8e245221375535ea9e1fa0ec1299feef0481dd57012d8aa01afe677"
     },
     {
       "path": "game/README.md",
-      "bytes": 4387,
-      "sha256": "53c26170967796d3abf5fe83a5c5d6a73b24e3492d384057086e519d139f5300"
+      "bytes": 4783,
+      "sha256": "48cd56634b771ade908d5b9d86c061b662ed3902a64e9fe0761baf4f124ed9be"
+    },
+    {
+      "path": "game/RELEASE.md",
+      "bytes": 2907,
+      "sha256": "33850fda3c66a620bb5fe19a7d97d89973819e918c167aae3368ba34fb854640"
     },
     {
       "path": "game/REVIEW.md",

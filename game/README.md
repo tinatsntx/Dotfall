@@ -4,7 +4,7 @@ Five deterministic slingshot puzzle rooms with a plush cast and the original **L
 
 The original game is room 3, **The Rebound Room**, with its board, queue, leftovers, goals, budget, bumpers, and original rules/physics test fixtures preserved. There is no landing preview, randomness, power-up, or modifier system. A faint trace shows only the completed previous shot.
 
-This October 2 update is **local and unpublished**. The owner reports that the side quest is already submitted; do not resubmit it. See [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for scope, proof, build details, and remaining live verification.
+This October 2 update is **published** at [DOTFALL](https://dotfall.tinatsntx.chatgpt.site/), following the owner's subsequent “ship it” instruction. See [RELEASE.md](RELEASE.md) for exact release identifiers and live checks, and [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for implementation details and local proof. The owner reports that the side quest is already submitted; do not resubmit it.
 
 ## Local play and checks
 
@@ -30,7 +30,7 @@ Email is never returned to the page. Public names are first name plus last initi
 
 The three existing `document.modelContext` tools remain room-aware. A tool-fired shot marks the round assisted; no tool submits a score. No ChatGPT plugin or Apps SDK feature was added.
 
-The local preview uses synthetic sign-in and an ignored SQLite database. Production uses Sites' own sign-in routes and trusted identity headers. No separate backend or external database is needed. `npm run db:generate` maintains the checked Drizzle schema-only migrations. The manifest preserves the same Site ID and prepares Worker/D1 output; live binding and authentication verification await authorized deployment.
+The local preview uses synthetic sign-in and an ignored SQLite database. Production uses Sites' own sign-in routes and trusted identity headers. No separate backend or external database is needed. `npm run db:generate` maintains the checked Drizzle schema-only migrations. The existing Site now serves Worker output with D1 binding `DB` and migrated table `room_scores`, verified through Sites and the live leaderboard endpoint. A public request cannot spoof a signed-in identity. Real ChatGPT sign-in, score submission, and removal still need a signed-in production playthrough; the equivalent local flows pass.
 
 ## Source
 
@@ -42,4 +42,4 @@ The local preview uses synthetic sign-in and an ignored SQLite database. Product
 - `db/schema.ts` / `drizzle/`: leaderboard schema and generated migrations.
 - `src/audio.ts`, `src/little-orbit.mp3`, `src/dotling.ts`, and `src/dotfall-plush-atlas.png`: the unchanged soundtrack/audio controls and original DOT-inspired plush cast.
 
-The historical review and video/submission documents remain as the earlier release record. This request does not authorize another submission or any publishing.
+The historical review and video/submission documents remain as the earlier release record. The owner authorized this release with “ship it.” No further Side Quest submission was authorized or performed.

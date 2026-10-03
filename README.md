@@ -1,6 +1,6 @@
 # DOTFALL
 
-**October 2 local update:** Five rooms and the requested gameplay/leaderboard changes are built locally, with no push or deployment. The owner reports that the side quest is already submitted; do not resubmit it. Read [the current local handoff](game/LOCAL_HANDOFF.md). The release and submission directions below are historical.
+**October 2 release:** Five rooms and the requested gameplay/leaderboard changes are live on the existing DOTFALL Site. [Release proof and remaining verification](game/RELEASE.md) records version 5, its exact source commit, and the live D1 checks. The owner reports that the side quest is already submitted; do not resubmit it. Earlier submission documents are historical.
 
 
 A small browser slingshot/pinball puzzle, programmed with GPT-6.1 Sol (extra-high reasoning) and published to ChatGPT Sites.
@@ -14,7 +14,7 @@ A small browser slingshot/pinball puzzle, programmed with GPT-6.1 Sol (extra-hig
 
 The game, source/build, art/music, final videos, narration, original recordings, captions, production scripts, test evidence, and Markdown handoff are included. Third-party TTS weights are optional: finished narration is included, and `video/download-tts-assets.py` restores the exact model/voice files with checksum verification if needed.
 
-Nothing has been posted to X or YouTube, or submitted to the Side Quest, by Codex. Grok should read `GROK_HANDOFF.md`, finish the approved X video post and **ChatGPT Sites** entry using the user's Chrome, and record verified outcomes in `submission/RECEIPTS.md`. The YouTube cut is a separate deliverable; YouTube is not an eligible entry platform in the reviewed rules.
+The owner reports that the Side Quest is already submitted. Codex did not submit or resubmit it. `GROK_HANDOFF.md` and `submission/RECEIPTS.md` preserve the earlier handoff; their entry instructions are superseded by the owner's no-resubmission instruction. The YouTube cut remains a separate deliverable.
 
 The video and caption disclose an entry in OpenAI DevDay Side Quests for a chance to win. One project is to be entered once. The reviewed deadline is October 3, 2026, 4:30 p.m. America/Chicago (CDT).
 

@@ -1,5 +1,7 @@
 # DOTFALL local handoff — October 2, 2026
 
+**Publication addendum:** The owner subsequently said “ship it.” Version 5 is now published to the same public Site; [RELEASE.md](RELEASE.md) records the deployment and live D1 checks. The sections below preserve the original local implementation handoff and its verification boundary before that authorization. The no-resubmission instruction still applies.
+
 The seven requested changes are implemented locally on `codex/five-rooms-local`, starting from GitHub commit `f1bb594`. No source was pushed, no Sites operation was run, and the live site was not fetched, opened, or changed. The owner reports that the side quest is already submitted. Do not resubmit it. The two Claude writeups were design references; the owner's request controls the scope.
 
 ## What changed
