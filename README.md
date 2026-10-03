@@ -1,5 +1,8 @@
 # DOTFALL
 
+**October 2 local update:** Five rooms and the requested gameplay/leaderboard changes are built locally, with no push or deployment. The owner reports that the side quest is already submitted; do not resubmit it. Read [the current local handoff](game/LOCAL_HANDOFF.md). The release and submission directions below are historical.
+
+
 A small browser slingshot/pinball puzzle, programmed with GPT-6.1 Sol (extra-high reasoning) and published to ChatGPT Sites.
 
 - [Play DOTFALL](https://dotfall.tinatsntx.chatgpt.site/)

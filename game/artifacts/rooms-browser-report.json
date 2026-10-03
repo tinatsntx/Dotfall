@@ -1,0 +1,31 @@
+{
+  "checks": [
+    "five real-aim room wins through touch controls",
+    "phone goals alongside stats",
+    "stars and unlocks survive reload",
+    "completed-shot trace and sign-in/privacy on win",
+    "sign-in return saves replay once without sending score or identity",
+    "win panel shows server rank",
+    "remove-my-score clears current player",
+    "failed score submission retains the win and retries successfully",
+    "tool-fired and mixed human/tool wins never submit",
+    "existing three modelContext tools retained and room-aware",
+    "only the struck bumper flashes at measured impact time",
+    "trace stays unchanged while aiming and clears at next launch",
+    "restart cancels impacts and flights",
+    "miss message suggests easing the pull",
+    "leaderboard failure preserves play and a retryable win"
+  ],
+  "errors": [],
+  "impact": {
+    "expectedMs": 373.75,
+    "measuredMs": 389.8999999910593
+  },
+  "rooms": {
+    "drop": 3,
+    "bank": 3,
+    "rebound": 3,
+    "tight": 3,
+    "pinball": 2
+  }
+}

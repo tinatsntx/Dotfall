@@ -1,0 +1,220 @@
+// Original arrangement: "Little Orbit", 16 bars / 64 beats, 104 BPM.
+// Fixed note data, browser-native synthesis, independent of puzzle rules.
+export const BPM = 104, BARS = 16, BEATS = 64, LOOP_SECONDS = BEATS * 60 / BPM;
+export const MELODY = [
+    [[0, 76, .75], [1, 79, .5], [1.75, 83, .75], [3, 79, .5]],
+    [[.5, 74, .5], [1.25, 76, .75], [2.5, 79, .5], [3.25, 76, .5]],
+    [[0, 72, .5], [.75, 76, .75], [2, 79, .5], [3, 76, .75]],
+    [[0, 71, .5], [1, 72, .75], [2.25, 76, .5]],
+    [[.5, 69, .75], [1.5, 72, .5], [2.25, 76, .75], [3.25, 72, .5]],
+    [[0, 74, .5], [.75, 72, .5], [1.5, 69, .75], [3, 67, .5]],
+    [[0, 71, .75], [1, 74, .5], [2, 79, .75]],
+    [[.5, 76, .5], [1.25, 74, .75], [2.5, 71, .5], [3.25, 74, .5]],
+    [[0, 76, .5], [.75, 79, .5], [1.5, 83, .75], [2.75, 86, .5], [3.5, 83, .25]],
+    [[.5, 79, .75], [1.5, 76, .5], [2.5, 74, .5], [3.25, 76, .5]],
+    [[0, 72, .75], [1.25, 76, .5], [2, 81, .75], [3.25, 79, .5]],
+    [[.25, 76, .75], [1.5, 72, .5], [2.5, 71, .75]],
+    [[0, 69, .5], [1, 72, .5], [1.75, 76, .75], [3, 79, .5]],
+    [[.5, 77, .5], [1.25, 76, .5], [2, 72, .5], [3, 69, .75]],
+    [[0, 71, .5], [.75, 74, .75], [2, 79, .5], [3, 76, .5]],
+    [[0, 74, .5], [.75, 71, .5], [1.75, 67, .75], [3, 74, .35], [3.5, 71, .25]]
+];
+const HARMONY = [[48, 55, 59, 64], [45, 52, 55, 60], [41, 48, 52, 57], [43, 50, 55, 59]];
+const freq = (midi) => 440 * 2 ** ((midi - 69) / 12);
+function tone(ctx, destination, midi, start, duration, level, type = 'sine', attack = .015, detune = 0) {
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq(midi);
+    osc.detune.value = detune;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(level, start + attack);
+    g.gain.exponentialRampToValueAtTime(.00001, start + duration);
+    osc.connect(g);
+    g.connect(destination);
+    osc.start(start);
+    osc.stop(start + duration + .025);
+}
+export async function renderMusic() {
+    const sampleRate = 44100, length = Math.round(LOOP_SECONDS * sampleRate), duration = length / sampleRate, beat = duration / BEATS;
+    const ctx = new OfflineAudioContext(2, length + sampleRate * 3, sampleRate);
+    const mix = ctx.createGain();
+    mix.gain.value = 1.8;
+    mix.connect(ctx.destination);
+    const lead = ctx.createGain();
+    lead.connect(mix);
+    const echo = ctx.createDelay(1), echoGain = ctx.createGain();
+    echo.delayTime.value = beat * .75;
+    echoGain.gain.value = .16;
+    lead.connect(echo);
+    echo.connect(echoGain);
+    echoGain.connect(mix);
+    const pad = ctx.createBiquadFilter();
+    pad.type = 'lowpass';
+    pad.frequency.value = 1400;
+    pad.Q.value = .5;
+    pad.connect(mix);
+    let seed = 17321;
+    const noise = ctx.createBuffer(1, sampleRate, sampleRate);
+    const ns = noise.getChannelData(0);
+    for (let i = 0; i < ns.length; i++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        ns[i] = (seed / 4294967296) * 2 - 1;
+    }
+    const noiseHit = (at, duration, gain, cutoff) => {
+        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        s.buffer = noise;
+        f.type = 'highpass';
+        f.frequency.value = cutoff;
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(gain, at + .003);
+        g.gain.exponentialRampToValueAtTime(.00001, at + duration);
+        s.connect(f);
+        f.connect(g);
+        g.connect(mix);
+        s.start(at);
+        s.stop(at + duration + .01);
+    };
+    const kick = (at) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(47, at + .15); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.19, at + .005); g.gain.exponentialRampToValueAtTime(.00001, at + .24); o.connect(g); g.connect(mix); o.start(at); o.stop(at + .26); };
+    for (let bar = 0; bar < BARS; bar++) {
+        const base = bar * 4 * beat, chord = HARMONY[Math.floor((bar % 8) / 2)];
+        if (bar % 2 === 0)
+            for (const midi of chord) {
+                tone(ctx, pad, midi + 12, base, beat * 8 + .35, .032, 'triangle', .2, -5);
+                tone(ctx, pad, midi + 12, base, beat * 8 + .35, .017, 'sine', .22, 5);
+            }
+        for (const [offset, midi, len] of MELODY[bar]) {
+            const start = base + offset * beat, d = beat * (len + .55);
+            tone(ctx, lead, midi, start, d, .13, 'sine', .009);
+            tone(ctx, lead, midi + 12, start, d * .55, .029, 'sine', .006);
+            tone(ctx, lead, midi + 19, start, d * .33, .013, 'sine', .004);
+        }
+        for (const [offset, midi] of [[0, chord[0] + 12], [1.5, chord[0] + 12], [2, chord[0] + 19], [3.25, chord[0] + 12]]) {
+            tone(ctx, mix, midi, base + offset * beat, beat * .65, .105, 'sine', .025);
+            tone(ctx, pad, midi, base + offset * beat, beat * .5, .019, 'triangle', .02);
+        }
+        kick(base);
+        kick(base + 2 * beat);
+        for (const offset of [1, 3]) {
+            noiseHit(base + offset * beat, .13, .042, 1300);
+            tone(ctx, mix, 50, base + offset * beat, .12, .028, 'sine', .003);
+        }
+        for (let eighth = 0; eighth < 8; eighth++)
+            noiseHit(base + eighth * .5 * beat, .055, eighth % 2 ? .018 : .011, 6500);
+        if (bar === 7 || bar === 15)
+            for (const offset of [3.25, 3.5, 3.75])
+                noiseHit(base + offset * beat, .065, .023, bar === 7 ? 2400 : 3200);
+    }
+    const rendered = await ctx.startRendering(), loop = new AudioBuffer({ length, numberOfChannels: 2, sampleRate });
+    for (let c = 0; c < 2; c++) {
+        const from = rendered.getChannelData(c), to = loop.getChannelData(c);
+        to.set(from.subarray(0, length));
+        // Wrap decay and delay tails into the start: a periodic arrangement, no cut reverb.
+        for (let i = length; i < from.length; i++)
+            to[i - length] += from[i];
+    }
+    return loop;
+}
+export class GameAudio {
+    status;
+    context = null;
+    musicGain = null;
+    effectGain = null;
+    mediaSource = null;
+    track;
+    routed = false;
+    playing = false;
+    music = true;
+    effects = true;
+    volume = .25;
+    started = false;
+    constructor(status) {
+        this.status = status;
+        this.track = document.getElementById('music-track');
+        this.track.loop = true;
+        this.track.volume = this.volume;
+        this.track.addEventListener('playing', () => { this.playing = true; this.report(); });
+        this.track.addEventListener('pause', () => { this.playing = false; this.report(); });
+        this.track.addEventListener('error', () => this.status('Music could not load. Press Enable audio to retry.', true));
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.track.pause();
+                void this.context?.suspend().catch(() => { });
+            }
+            else if (this.started && (this.music || this.effects))
+                void this.start();
+        });
+    }
+    musicLevel() { return this.music ? Math.pow(this.volume, .6) * .6 : 0; }
+    async start() {
+        this.started = true;
+        try {
+            if (!this.context) {
+                const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtor) {
+                    this.context = new AudioCtor();
+                    this.context.addEventListener('statechange', () => this.report());
+                    this.musicGain = this.context.createGain();
+                    this.effectGain = this.context.createGain();
+                    this.musicGain.gain.value = this.musicLevel();
+                    this.effectGain.gain.value = .75;
+                    const limiter = this.context.createDynamicsCompressor();
+                    limiter.threshold.value = -10;
+                    limiter.knee.value = 12;
+                    limiter.ratio.value = 4;
+                    limiter.attack.value = .003;
+                    limiter.release.value = .12;
+                    this.musicGain.connect(limiter);
+                    this.effectGain.connect(limiter);
+                    limiter.connect(this.context.destination);
+                    this.mediaSource = this.context.createMediaElementSource(this.track);
+                    this.mediaSource.connect(this.musicGain);
+                    this.track.volume = 1;
+                    this.routed = true;
+                }
+            }
+            // Both requests happen inside the click/tap gesture, before any await.
+            const resume = this.context?.resume() ?? Promise.resolve();
+            const play = this.music && !document.hidden ? this.track.play() : Promise.resolve();
+            await Promise.all([resume, play]);
+            this.report();
+        }
+        catch {
+            if (!this.music || this.diagnostics().playing)
+                this.report();
+            else
+                this.status('Audio is paused. Press Enable audio to start it.', true);
+        }
+    }
+    report() {
+        const blocked = this.music && this.started && (!this.playing || (this.context !== null && this.context.state !== 'running')) && !document.hidden;
+        this.status(blocked ? 'Audio is paused. Press Enable audio to start it.' : this.music ? (this.playing ? 'Music playing · Little Orbit' : 'Music ready · starts with Play') : 'Music off', blocked);
+    }
+    setMusic(on) { this.music = on; if (!on) {
+        this.track.pause();
+        this.updateGain();
+        this.report();
+    }
+    else {
+        this.updateGain();
+        if (this.started)
+            void this.start();
+    } }
+    setEffects(on) { this.effects = on; if (on && this.started)
+        void this.start(); }
+    updateGain() { if (this.context && this.musicGain)
+        this.musicGain.gain.setTargetAtTime(this.musicLevel(), this.context.currentTime, .025); if (!this.routed)
+        this.track.volume = this.volume; }
+    setVolume(volume) { this.volume = volume; this.updateGain(); }
+    effect(kind, wave = 1) {
+        if (!this.effects || !this.context || this.context.state !== 'running' || document.hidden)
+            return;
+        const ctx = this.context, at = ctx.currentTime + .01, out = this.effectGain;
+        const notes = kind === 'cascade' ? [72, 76, 79] : kind === 'won' ? [72, 76, 79, 84] : kind === 'lost' ? [67, 64, 60] : kind === 'launch' ? [60, 67] : kind === 'rebound' ? [79] : [55];
+        const scale = [72, 74, 76, 79, 81, 84, 86, 88];
+        this.musicGain?.gain.cancelScheduledValues(ctx.currentTime);
+        this.musicGain?.gain.setTargetAtTime(this.musicLevel() * .45, ctx.currentTime, .025);
+        this.musicGain?.gain.setTargetAtTime(this.musicLevel(), ctx.currentTime + .45, .15);
+        notes.forEach((n, i) => tone(ctx, out, kind === 'cascade' ? scale[Math.min(wave - 1 + i, 7)] : n, at + i * (kind === 'cascade' ? .065 : .09), kind === 'land' || kind === 'rebound' ? .14 : .4, kind === 'rebound' ? .12 : kind === 'land' ? .2 : .19, 'sine', .008));
+    }
+    diagnostics() { const playing = this.music && this.playing && (!this.context || this.context.state === 'running'); return { contexts: this.context ? 1 : 0, loops: playing ? 1 : 0, state: this.context?.state ?? 'media-only', music: this.music, effects: this.effects, volume: this.volume, bufferSeconds: Number.isFinite(this.track.duration) ? this.track.duration : 0, playing, currentTime: this.track.currentTime, routed: this.routed, outputGain: this.musicGain?.gain.value ?? this.track.volume }; }
+}

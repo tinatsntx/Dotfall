@@ -6,20 +6,22 @@ export const QUEUE = 'RYGBGYRBRYGGBYBR';
 export const RESERVES = ['YRYGBY','YYBGRY','GRGYYG','RGYRBY','BBRYGR','RYRBBR','GGYBRR'];
 export const WIDTH = 7, HEIGHT = 8, GOAL = 6, SHOTS = 16;
 export type Totals = Record<Color, number>;
+export interface RoomRules { board: readonly string[]; queue: string; leftovers: readonly string[]; goals: Partial<Totals>; shots: number }
+export const CLASSIC_RULES: RoomRules = {board:INITIAL_ROWS,queue:QUEUE,leftovers:RESERVES,goals:{R:GOAL,B:GOAL,G:GOAL,Y:GOAL},shots:SHOTS};
 export type Outcome = 'playing' | 'won' | 'lost';
 export interface Round { board: Board; cursors: number[]; shots: number; score: number; collected: Totals; outcome: Outcome }
 export interface Cell { column: number; row: number }
 export interface Frame { kind: 'placed' | 'clear' | 'gravity' | 'refill'; board: Board; cells: Cell[]; wave: number; score: number; collected: Totals }
 export interface Turn { state: Round; frames: Frame[]; column: number; color: Color }
 export const cloneBoard = (board: Board): Board => board.map(c => [...c]);
-export function fromRows(rows: string[]): Board {
+export function fromRows(rows: readonly string[]): Board {
   return Array.from({length: WIDTH}, (_, c) => rows.slice().reverse().flatMap(row => row[c] === '.' ? [] : [row[c] as Color]));
 }
 export function toRows(board: Board): string[] {
   return Array.from({length: HEIGHT}, (_, y) => Array.from({length: WIDTH}, (_, c) => board[c][HEIGHT - 1 - y] ?? '.').join(''));
 }
-export function newRound(): Round {
-  return { board: fromRows(INITIAL_ROWS), cursors: Array(WIDTH).fill(0), shots: 0, score: 0, collected: {R:0,B:0,G:0,Y:0}, outcome:'playing' };
+export function newRound(rules: RoomRules = CLASSIC_RULES): Round {
+  return { board: fromRows(rules.board), cursors: Array(WIDTH).fill(0), shots: 0, score: 0, collected: {R:0,B:0,G:0,Y:0}, outcome:'playing' };
 }
 export function findMatches(board: Board): Cell[] {
   const found = new Map<string, Cell>();
@@ -38,24 +40,24 @@ export function removeAndFall(board: Board, cells: Cell[]): Board {
   const removal = new Set(cells.map(cell => `${cell.column}:${cell.row}`));
   return board.map((column,c) => column.filter((_,r)=>!removal.has(`${c}:${r}`)));
 }
-export function refill(board: Board, cursors: number[]): Cell[] {
+export function refill(board: Board, cursors: number[], leftovers: readonly string[] = RESERVES): Cell[] {
   const added: Cell[] = [];
-  for(let c=0;c<WIDTH;c++) while(board[c].length<4 && cursors[c]<RESERVES[c].length) {
+  for(let c=0;c<WIDTH;c++) while(board[c].length<4 && cursors[c]<leftovers[c].length) {
     added.push({column:c,row:board[c].length});
-    board[c].push(RESERVES[c][cursors[c]++] as Color);
+    board[c].push(leftovers[c][cursors[c]++] as Color);
   }
   return added;
 }
-export function outcome(state: Round): Outcome {
-  if(COLORS.every(c=>state.collected[c]>=GOAL)) return 'won';
-  return state.shots>=SHOTS || state.board.every(c=>c.length>=HEIGHT) ? 'lost' : 'playing';
+export function outcome(state: Round, rules: RoomRules = CLASSIC_RULES): Outcome {
+  if(COLORS.every(c=>state.collected[c]>=(rules.goals[c]??0))) return 'won';
+  return state.shots>=rules.shots || state.board.every(c=>c.length>=HEIGHT) ? 'lost' : 'playing';
 }
-export function takeShot(original: Round, column: number): Turn | null {
-  if(original.outcome!=='playing' || original.shots>=SHOTS || !Number.isInteger(column) || column<0 || column>=WIDTH || original.board[column].length>=HEIGHT) return null;
+export function takeShot(original: Round, column: number, rules: RoomRules = CLASSIC_RULES, bumperHit = false): Turn | null {
+  if(original.outcome!=='playing' || original.shots>=rules.shots || !Number.isInteger(column) || column<0 || column>=WIDTH || original.board[column].length>=HEIGHT) return null;
   const state: Round = {...original, board:cloneBoard(original.board), cursors:[...original.cursors], collected:{...original.collected}};
-  const color=QUEUE[state.shots++] as Color;
+  const color=rules.queue[state.shots++] as Color;
   const frames: Frame[]=[];
-  let wave=0;
+  let wave=bumperHit?1:0;
   const frame=(kind: Frame['kind'],cells:Cell[]=[])=>frames.push({kind,board:cloneBoard(state.board),cells:cells.map(c=>({...c})),wave,score:state.score,collected:{...state.collected}});
   state.board[column].push(color);
   frame('placed',[{column,row:state.board[column].length-1}]);
@@ -70,17 +72,17 @@ export function takeShot(original: Round, column: number): Turn | null {
       frame('gravity');
       continue;
     }
-    const added=refill(state.board,state.cursors);
+    const added=refill(state.board,state.cursors,rules.leftovers);
     if(added.length) frame('refill',added);
     if(!findMatches(state.board).length) break;
   }
-  state.outcome=outcome(state);
+  state.outcome=outcome(state,rules);
   return {state,frames,column,color};
 }
 
 // A fired physical shot can miss: it spends its queued piece without a refill.
-export function missShot(original:Round):Round|null {
- if(original.outcome!=='playing'||original.shots>=SHOTS)return null;
+export function missShot(original:Round,rules:RoomRules=CLASSIC_RULES):Round|null {
+ if(original.outcome!=='playing'||original.shots>=rules.shots)return null;
  const state:Round={...original,board:cloneBoard(original.board),cursors:[...original.cursors],collected:{...original.collected},shots:original.shots+1};
- state.outcome=outcome(state);return state;
+ state.outcome=outcome(state,rules);return state;
 }

@@ -1,0 +1,167 @@
+{
+  "drop": {
+    "columns": [
+      0,
+      0
+    ],
+    "aims": [
+      {
+        "angle": 90,
+        "power": 0
+      },
+      {
+        "angle": 90,
+        "power": 0
+      }
+    ],
+    "score": 80,
+    "shots": 2
+  },
+  "bank": {
+    "columns": [
+      0,
+      1,
+      2,
+      6,
+      3
+    ],
+    "aims": [
+      {
+        "angle": 15,
+        "power": 90
+      },
+      {
+        "angle": 15,
+        "power": 85
+      },
+      {
+        "angle": 15,
+        "power": 100
+      },
+      {
+        "angle": 15,
+        "power": 35
+      },
+      {
+        "angle": 15,
+        "power": 0
+      }
+    ],
+    "score": 380,
+    "shots": 5
+  },
+  "rebound": {
+    "columns": [
+      0,
+      1,
+      1,
+      1,
+      2,
+      0
+    ],
+    "aims": [
+      {
+        "angle": 15,
+        "power": 30
+      },
+      {
+        "angle": 15,
+        "power": 25
+      },
+      {
+        "angle": 15,
+        "power": 25
+      },
+      {
+        "angle": 15,
+        "power": 25
+      },
+      {
+        "angle": 15,
+        "power": 75
+      },
+      {
+        "angle": 15,
+        "power": 30
+      }
+    ],
+    "score": 460,
+    "shots": 6
+  },
+  "tight": {
+    "columns": [
+      0,
+      1,
+      1,
+      1,
+      2,
+      0
+    ],
+    "aims": [
+      {
+        "angle": 15,
+        "power": 30
+      },
+      {
+        "angle": 15,
+        "power": 25
+      },
+      {
+        "angle": 15,
+        "power": 25
+      },
+      {
+        "angle": 15,
+        "power": 25
+      },
+      {
+        "angle": 15,
+        "power": 75
+      },
+      {
+        "angle": 15,
+        "power": 30
+      }
+    ],
+    "score": 460,
+    "shots": 6
+  },
+  "pinball": {
+    "columns": [
+      6,
+      5,
+      5,
+      5,
+      4,
+      6
+    ],
+    "aims": [
+      {
+        "angle": 17,
+        "power": 70
+      },
+      {
+        "angle": 15,
+        "power": 20
+      },
+      {
+        "angle": 15,
+        "power": 20
+      },
+      {
+        "angle": 15,
+        "power": 20
+      },
+      {
+        "angle": 15,
+        "power": 5
+      },
+      {
+        "angle": 15,
+        "power": 20
+      }
+    ],
+    "score": 460,
+    "shots": 6
+  }
+}

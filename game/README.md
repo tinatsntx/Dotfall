@@ -1,12 +1,14 @@
 # DOTFALL
 
-A browser-native slingshot/pinball puzzle. Pull distance sets speed; angle, gravity, rails, and bumpers determine the landing. Connect straight runs of four or more and collect six of each color within sixteen shots. A physical miss spends a shot and advances the queue.
+Five deterministic slingshot puzzle rooms with a plush cast and the original **Little Orbit** soundtrack. Pull distance sets speed; angle, gravity, rails, bumpers, and the stacks determine the landing. Connect straight runs of four or more, clear the room's color goals, and earn stars. Bumper hits start a cascade at ×2; rail-only shots start at ×1. Physical misses and full-stack contact spend a shot.
 
-The latest user feedback replaces the first version's direct column picker and flat characters with real trajectories and a generated, DOT-inspired plush cast. The literal puzzle board, queue, finite reserves, and cascade rules remain intact. There is no destination preview or route special-casing in the game.
+The original game is room 3, **The Rebound Room**, with its board, queue, leftovers, goals, budget, bumpers, and original rules/physics test fixtures preserved. There is no landing preview, randomness, power-up, or modifier system. A faint trace shows only the completed previous shot.
 
-The original soundtrack, **Little Orbit**, is a complete 16-bar composition at 104 BPM. Its packaged MP3 starts on Play or Play music, routes through one live audio context, and is louder than the first version. The top-right button toggles Pause music / Play music and stays in sync with the bottom Music on/off control. Playback status follows the actual media element and audio context. An explicit retry handles browser playback denial; HTML media playback also works when Web Audio is unavailable.
+This October 2 update is **local and unpublished**. The owner reports that the side quest is already submitted; do not resubmit it. See [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for scope, proof, build details, and remaining live verification.
 
-## Run and test
+## Local play and checks
+
+Use Node 24 or newer:
 
 ```sh
 npm ci
@@ -14,20 +16,30 @@ npm test
 npm run dev
 ```
 
-`npm test` compiles TypeScript, builds static output, and runs seventeen rules/physics tests. The local server serves `dist/` at http://127.0.0.1:4173/.
+Open the printed local URL, `http://127.0.0.1:4173/`. With the preview running, run `npm run test:browser` in another terminal. Windows tests use installed Chrome; otherwise install Playwright Chromium or set `DOTFALL_BROWSER` to a Chromium executable.
 
-`npm run build` also produces `artifacts/Dotfall-review.html`, a self-contained playable copy with embedded music and art. The app has no runtime package dependencies, application backend, storage, or AI calls. Its media assets are bundled locally.
+`npm test` builds TypeScript and the Worker, then runs 35 tests. Browser checks cover desktop mouse, real phone touch, all five room wins, the original 580-point Rebound fixture using direct/rail shots, mobile goals, collision timing, trace retention, cancellation, 320px layout, 200% text, music, authentication return, score removal, assisted rounds, and recovery from network failures.
 
-The browser checks are `tests/browser-smoke.mjs`, `tests/review-check.mjs`, and `tests/audio-check.mjs`, and `tests/music-toggle-check.mjs`. They use this environment's Chromium and Playwright installation; change those paths to rerun elsewhere. Run them against the local server after building.
+`npm run build` also creates `artifacts/Dotfall-review.html` with embedded code, music, and art. The standalone copy can play without a server; shared scores and real sign-in require the same-site Worker. Local browser tests serve the standalone file unchanged over HTTP.
+
+## Storage and leaderboard
+
+Stars, local best scores, and unlocks stay in browser storage. The shared leaderboard uses Sites D1, logically bound as `DB` on the existing Site. The server accepts only bounded angle/power records and replays the shared physics and rules; it computes the score itself and saves only a complete unassisted win. One best row is kept per header-derived player email, room, and rules version.
+
+Email is never returned to the page. Public names are first name plus last initial, or `Signed-in player`. Each room shows its top 10, and a signed-in win shows rank. Signed-out play stays open; a win offers ChatGPT sign-in and survives the return via a temporary shot record. Remove my score removes that player's records in all rooms/versions. Site editors can read the database, including player emails.
+
+The three existing `document.modelContext` tools remain room-aware. A tool-fired shot marks the round assisted; no tool submits a score. No ChatGPT plugin or Apps SDK feature was added.
+
+The local preview uses synthetic sign-in and an ignored SQLite database. Production uses Sites' own sign-in routes and trusted identity headers. No separate backend or external database is needed. `npm run db:generate` maintains the checked Drizzle schema-only migrations. The manifest preserves the same Site ID and prepares Worker/D1 output; live binding and authentication verification await authorized deployment.
 
 ## Source
 
-- `src/engine.ts`: pure cascade rules, literal level data, immutable animation frames, and physical-miss handling.
-- `src/physics.ts`: deterministic cell-coordinate trajectories and collisions, independent of screen size.
-- `src/main.ts`: real mouse/touch sling, angle/power sliders, keyboard controls, round state, and cancellation of stale animations.
-- `src/dotling.ts` and `src/dotfall-plush-atlas.png`: generated plush character atlas rendered through SVG viewports. These are DOT-inspired characters, not official OpenAI assets.
-- `src/audio.ts`: original composition and playback/effects controls; `src/little-orbit.mp3` is its normalized audio export.
+- `src/engine.ts`: pure straight-line matching, gravity, finite refills, outcomes, and immutable animation frames.
+- `src/rooms.ts` / `src/progress.ts`: five authored rooms and browser progress.
+- `src/physics.ts` / `src/gameplay.ts`: deterministic cell-coordinate trajectories, timed collisions, and common gameplay scoring.
+- `src/main.ts`: mouse/touch sling, keyboard and slider controls, cancellation, room picker, trace, goals, and ranking UI.
+- `src/replay.ts` / `src/server.ts` / `src/database.ts`: replay verification, same-site Worker endpoints, and prepared D1 queries.
+- `db/schema.ts` / `drizzle/`: leaderboard schema and generated migrations.
+- `src/audio.ts`, `src/little-orbit.mp3`, `src/dotling.ts`, and `src/dotfall-plush-atlas.png`: the unchanged soundtrack/audio controls and original DOT-inspired plush cast.
 
-Sites uses the supported static path (`static.directory: dist`). The plugin's starter/workflow scripts were unavailable in this cloud workspace, so the site retains its plain TypeScript/CSS architecture. Its native Sites source remote is separate from GitHub. The pre-existing `/workspace/Dotfall` repository remains untouched.
-
-The user explicitly authorized deploying and testing the website. The user later explicitly authorized public access for the ChatGPT Sites entry; the live site is public. See REVIEW.md and the JSON artifacts for current validation.
+The historical review and video/submission documents remain as the earlier release record. This request does not authorize another submission or any publishing.

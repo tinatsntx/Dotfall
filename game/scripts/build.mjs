@@ -1,10 +1,16 @@
-import {copyFile,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {copyFile,mkdir,readFile,writeFile,cp} from 'node:fs/promises';
+import {build} from 'esbuild';
 await mkdir('dist',{recursive:true});
 for(const file of ['index.html','style.css','little-orbit.mp3','dotfall-plush-atlas.png','side-quest-entry.mp4']) await copyFile(`src/${file}`,`dist/${file}`);
-const modules=await Promise.all(['engine','physics','dotling','audio','main'].map(f=>readFile(`dist/${f}.js`,'utf8')));
+const clientModules=['engine','physics','rooms','progress','gameplay','leaderboard-client','dotling','audio','main'];
+const modules=await Promise.all(clientModules.map(f=>readFile(`dist/${f}.js`,'utf8')));
 const bundle=modules.map(s=>s.replace(/^import .*?;\s*$/gm,'').replace(/^export \{\};?\s*$/gm,'').replace(/^export /gm,'')).join('\n');
 let html=await readFile('dist/index.html','utf8');
 html=html.replace('<link rel="stylesheet" href="./style.css">',`<style>${await readFile('dist/style.css','utf8')}</style>`).replace('<script type="module" src="./main.js"></script>',`<script type="module">${bundle}</script>`);
 const atlas=await readFile('src/dotfall-plush-atlas.png');html=html.replaceAll('./dotfall-plush-atlas.png',`data:image/png;base64,${atlas.toString('base64')}`);
 const music=await readFile('src/little-orbit.mp3');html=html.replace('src="./little-orbit.mp3"',`src="data:audio/mpeg;base64,${music.toString('base64')}"`);
 await mkdir('artifacts',{recursive:true});await writeFile('artifacts/Dotfall-review.html',html);
+await mkdir('dist/client',{recursive:true});
+for(const file of [...clientModules.map(f=>f+'.js'),'index.html','style.css','little-orbit.mp3','dotfall-plush-atlas.png','side-quest-entry.mp4'])await copyFile(`dist/${file}`,`dist/client/${file}`);
+await build({entryPoints:['src/server.ts'],outfile:'dist/server/index.js',bundle:true,format:'esm',platform:'browser',target:'es2022',legalComments:'none'});
+await mkdir('dist/.openai',{recursive:true});await copyFile('.openai/hosting.json','dist/.openai/hosting.json');await cp('drizzle','dist/.openai/drizzle',{recursive:true});
