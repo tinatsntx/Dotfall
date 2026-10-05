@@ -9,6 +9,9 @@ import {newRound} from '../dist/engine.js';
 import {ROOMS} from '../dist/rooms.js';
 import {readBoard,saveBest} from '../dist/database.js';
 import {localDatabase} from '../scripts/local-d1.mjs';
+import {DAILY} from '../dist/daily-table.js';
+import {dailyRoom,endlessRoom,dayNumber} from '../dist/daily.js';
+const dailyRoutes=JSON.parse(await readFile(new URL('./daily-routes.json',import.meta.url)));
 const routes=JSON.parse(await readFile(new URL('./room-routes.json',import.meta.url)));
 const record=(room='drop')=>({roomId:room,rulesVersion:RULES_VERSION,assisted:false,shots:routes[room].aims});
 function request(path,method='GET',payload,email='one@sites.test',origin='https://game.test'){
@@ -21,7 +24,7 @@ test('server replay agrees with physical gameplay in all five rooms, including b
  }
 });
 test('replay rejects losses, fabricated scores, forged bonus/columns, old rules, extra shots and assistance',()=>{
- const r=record();for(const bad of [{...r,assisted:true},{...r,assisted:undefined},{...r,score:999999},{...r,roomId:'other'},{...r,rulesVersion:'old'},{...r,shots:[]},{...r,shots:r.shots.slice(0,1)},{...r,shots:[...r.shots,r.shots[0]]},{...r,shots:Array(17).fill(r.shots[0])},{...r,shots:[{angle:Infinity,power:10}]},{...r,shots:[{angle:90,power:-1}]},{...r,shots:[{column:0,banked:true}]},{...r,shots:[{angle:90,power:0,bumperHit:true}]}])assert.equal(replayWin(bad),null);
+ const r=record();for(const bad of [{...r,assisted:true},{...r,assisted:undefined},{...r,score:999999},{...r,roomId:'other'},{...r,rulesVersion:'old'},{...r,shots:[]},{...r,shots:r.shots.slice(0,1)},{...r,shots:[...r.shots,r.shots[0]]},{...r,shots:Array(17).fill(r.shots[0])},{...r,shots:[{power:Infinity}]},{...r,shots:[{power:-1}]},{...r,shots:[{column:0,banked:true}]},{...r,shots:[{power:0,bumperHit:true}]},{...r,shots:[{angle:90,power:0}]}])assert.equal(replayWin(bad),null);
 });
 test('name comes only from the header, handles encoded Unicode, and never falls back to email',()=>{
  assert.equal(displayName(new Headers({'oai-authenticated-user-full-name':'Tina Example Person'})),'Tina P.');
@@ -40,6 +43,23 @@ test('bundled Worker saves only a signed-in verified win and exposes no email or
   const repeat=await (await builtWorker.fetch(request('/api/score','POST',record()),{DB})).json();assert.equal(repeat.newBest,false);
   assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM room_scores').first()).n,1);
   const publicBoard=await (await worker.fetch(request('/api/leaderboard?room=drop&version='+RULES_VERSION,'GET',undefined,null),{DB})).json();assert.equal(publicBoard.personal,null);assert.equal(publicBoard.top.length,1);
+ }finally{DB.close();}
+});
+test('daily and endless runs rank on their own boards; a closed daily and an unfinished run do not',async()=>{
+ const DB=await localDatabase();try{
+  const stamp=offset=>new Date(Date.now()+offset*864e5).toISOString().slice(0,10),daily=date=>({roomId:'daily-'+date,rulesVersion:RULES_VERSION,assisted:false,shots:dailyRoutes[dayNumber(date)%DAILY.length].clean.map(power=>({power}))});
+  const today=await builtWorker.fetch(request('/api/score','POST',daily(stamp(0))),{DB});assert.equal(today.status,200);assert.equal((await today.json()).personal.rank,1);
+  assert.equal((await builtWorker.fetch(request('/api/score','POST',daily(stamp(1))),{DB})).status,200);
+  assert.equal((await builtWorker.fetch(request('/api/score','POST',daily(stamp(-5))),{DB})).status,422);
+  assert.equal((await builtWorker.fetch(request('/api/leaderboard?room=daily-'+stamp(0)+'&version='+RULES_VERSION),{DB})).status,200);
+  assert.equal((await builtWorker.fetch(request('/api/leaderboard?room=daily-2026-99-99&version='+RULES_VERSION),{DB})).status,400);
+  const room=endlessRoom(42);let state=newRound(room);const shots=[];while(state.outcome==='playing'){shots.push({power:0});state=fireShot(state,room,{power:0}).state;}
+  const run={roomId:'endless',rulesVersion:RULES_VERSION,assisted:false,seed:42,shots};
+  assert.equal((await builtWorker.fetch(request('/api/score','POST',{...run,shots:shots.slice(0,-1)}),{DB})).status,422);
+  const saved=await (await builtWorker.fetch(request('/api/score','POST',run),{DB})).json();assert.equal(saved.personal.bestScore,state.score);assert.equal(saved.top[0].shotsLeft,state.shots);
+  const board=await (await builtWorker.fetch(request('/api/leaderboard?room=endless&version='+RULES_VERSION,'GET',undefined,null),{DB})).json();assert.equal(board.top.length,1);
+  assert.deepEqual(JSON.parse((await DB.prepare("SELECT shot_record FROM room_scores WHERE room_id='endless'").first()).shot_record).seed,42);
+  assert(dailyRoom(stamp(0)));
  }finally{DB.close();}
 });
 test('one best per player, room and version; ties use shots left and first achievement; top ten and full rank agree',async()=>{

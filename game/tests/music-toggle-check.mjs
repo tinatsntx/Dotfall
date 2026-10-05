@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
-import {launchBrowser,setup,state} from './browser-helpers.mjs';
+import {launchBrowser,setup,state,begin} from './browser-helpers.mjs';
 const browser=await launchBrowser(),errors=[],checks=[];
 try{
  for(const touch of [false,true]){
@@ -20,7 +20,7 @@ try{
   // Both controls share the preference; the original bottom control still works.
   await activate(p.locator('#music'));await paused();assert.match(await button.textContent(),/Play music/);await activate(button);await playing();await activate(button);await paused();await activate(p.locator('#music'));await playing();assert.match(await button.textContent(),/Pause music/);
   // Paused music remains paused when Play starts gameplay and when Restart resets it.
-  await activate(button);await paused();await activate(p.locator('#launch'));assert.equal((await state(p)).started,true);assert.equal((await state(p)).audio.music,false);await activate(p.locator('#restart'));assert.equal((await state(p)).audio.music,false);
+  await activate(button);await paused();await activate(p.locator('#launcher'));assert.equal((await state(p)).started,true);assert.equal((await state(p)).audio.music,false);await activate(p.locator('#restart'));assert.equal((await state(p)).audio.music,false);
   // Fast intent changes must not leave a false playback-error prompt or extra source.
   await button.evaluate(b=>{b.click();b.click();});await paused();await p.waitForTimeout(100);assert(await p.locator('#enable-audio').isHidden());
   await activate(button);await playing();assert.deepEqual(await p.evaluate(()=>({contexts:window.audioCount,sources:window.mediaSourceCount})),{contexts:1,sources:1});assert.equal((await state(p)).shotsUsed,0);

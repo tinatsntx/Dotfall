@@ -22,7 +22,7 @@ export async function saveBest(db:Database,email:string,name:string,record:WinRe
  VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(email,room_id,rules_version) DO UPDATE SET
  display_name=excluded.display_name,score=excluded.score,shots_left=excluded.shots_left,achieved_at=excluded.achieved_at,shot_record=excluded.shot_record
  WHERE excluded.score>room_scores.score OR (excluded.score=room_scores.score AND excluded.shots_left>room_scores.shots_left)
- RETURNING score`).bind(email,record.roomId,record.rulesVersion,name,score,shotsLeft,Date.now(),JSON.stringify(record.shots)).all();
+ RETURNING score`).bind(email,record.roomId,record.rulesVersion,name,score,shotsLeft,Date.now(),JSON.stringify(record.seed===undefined?record.shots:{seed:record.seed,shots:record.shots})).all();
  return result.results.length>0;
 }
 export async function removeScores(db:Database,email:string){await db.prepare('DELETE FROM room_scores WHERE email=?').bind(email).run();}

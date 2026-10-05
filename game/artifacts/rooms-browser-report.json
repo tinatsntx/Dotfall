@@ -1,9 +1,10 @@
 {
   "checks": [
-    "five real-aim room wins through touch controls",
+    "seven rooms with locked dots, a lit ring, and a bumper that moves between shots",
+    "seven real-power room wins through the plunger",
     "phone goals alongside stats",
     "stars and unlocks survive reload",
-    "completed-shot trace and sign-in/privacy on win",
+    "no trace lines; sign-in/privacy on win",
     "sign-in return saves replay once without sending score or identity",
     "win panel shows server rank",
     "remove-my-score clears current player",
@@ -11,21 +12,27 @@
     "tool-fired and mixed human/tool wins never submit",
     "existing three modelContext tools retained and room-aware",
     "only the struck bumper flashes at measured impact time",
-    "trace stays unchanged while aiming and clears at next launch",
+    "no trajectory lines; last pull shown on the cabinet",
     "restart cancels impacts and flights",
-    "miss message suggests easing the pull",
+    "landing message reports the power used",
+    "waiting dots shown under every column",
+    "daily room for the local date, streak, and a share card with text",
+    "lifetime stars unlock a hat and a cabinet color that persist",
+    "endless run ends at the top, keeps its best, and matches a replay of its seed",
     "leaderboard failure preserves play and a retryable win"
   ],
   "errors": [],
   "impact": {
-    "expectedMs": 373.75,
-    "measuredMs": 389.8999999910593
+    "expectedMs": 788.0006442820762,
+    "measuredMs": 801.9000000357628
   },
   "rooms": {
     "drop": 3,
-    "bank": 3,
-    "rebound": 3,
-    "tight": 3,
-    "pinball": 2
+    "bank": 2,
+    "rebound": 2,
+    "tight": 2,
+    "pinball": 2,
+    "locked": 2,
+    "shift": 2
   }
 }

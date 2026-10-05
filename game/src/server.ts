@@ -1,6 +1,6 @@
 import {readBoard,saveBest,removeScores,type Database} from './database.js';
 import {replayWin} from './replay.js';
-import {roomById} from './rooms.js';
+import {roomById,dailyDate,dayNumber} from './daily.js';
 import {RULES_VERSION} from './gameplay.js';
 interface Env {DB?:Database;ASSETS?:{fetch(request:Request):Promise<Response>}}
 function json(data:unknown,status=200){return Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});}
@@ -34,14 +34,17 @@ export default {async fetch(request:Request,env:Env):Promise<Response>{
  try{
   if(path==='/api/my-score'){await removeScores(env.DB,email!);return json({removed:true});}
   if(path==='/api/leaderboard'){
-   const room=roomById(url.searchParams.get('room'));
-   if(!room||url.searchParams.get('version')!==RULES_VERSION)return json({error:'Unknown room or rules version.'},400);
-   return json(await readBoard(env.DB,room.id,RULES_VERSION,email));
+   const id=url.searchParams.get('room'),known=id==='endless'?id:roomById(id)?.id;
+   if(!known||url.searchParams.get('version')!==RULES_VERSION)return json({error:'Unknown room or rules version.'},400);
+   return json(await readBoard(env.DB,known,RULES_VERSION,email));
   }
   let payload:unknown;try{payload=await boundedJson(request);}catch{return json({error:'Invalid shot record.'},400);}
-  const verified=replayWin(payload);if(!verified)return json({error:'Only a complete, unassisted win under the current rules can be ranked.'},422);
-  const {room,state,record}=verified;
-  const newBest=await saveBest(env.DB,email!,displayName(request.headers),record,state.score,room.shots-state.shots);
+  const verified=replayWin(payload);if(!verified)return json({error:'Only a complete, unassisted run under the current rules can be ranked.'},422);
+  const {room,state,record}=verified,date=dailyDate(room.id);
+  // A daily room is named by the calendar day where the player is, so allow a day either side of the server.
+  if(date&&Math.abs(dayNumber(date)!-Math.floor(Date.now()/864e5))>1)return json({error:'That daily room has closed.'},422);
+  // An endless run ranks by score, then by how many shots it lasted.
+  const newBest=await saveBest(env.DB,email!,displayName(request.headers),record,state.score,room.endless?state.shots:room.shots-state.shots);
   return json({newBest,...await readBoard(env.DB,room.id,RULES_VERSION,email)});
  }catch{console.error('Dotfall leaderboard storage operation failed');return json({error:'Leaderboard unavailable. Please try again.'},503);}
 }};

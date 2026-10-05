@@ -1,5 +1,5 @@
-import { RULES_VERSION, validAim } from './gameplay.js';
-import { roomById } from './rooms.js';
+import { RULES_VERSION } from './gameplay.js';
+import { recordRoom } from './replay.js';
 export const PENDING_KEY = 'dotfall.pending-win.v2';
 async function leaderboardRequest(path, options = {}) {
     const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options });
@@ -21,10 +21,8 @@ catch {
 } }
 export function pendingWin(storage) {
     try {
-        const data = JSON.parse(storage.getItem(PENDING_KEY) ?? 'null'), room = roomById(data?.roomId);
-        if (!data || !room || data.rulesVersion !== RULES_VERSION || data.assisted !== false || !Array.isArray(data.shots) || !data.shots.length || data.shots.length > room.shots || !data.shots.every(validAim))
-            return null;
-        return data;
+        const data = JSON.parse(storage.getItem(PENDING_KEY) ?? 'null');
+        return recordRoom(data) ? data : null;
     }
     catch {
         return null;

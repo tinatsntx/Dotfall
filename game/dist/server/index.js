@@ -12,7 +12,7 @@ async function saveBest(db, email, name, record, score, shotsLeft) {
  VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(email,room_id,rules_version) DO UPDATE SET
  display_name=excluded.display_name,score=excluded.score,shots_left=excluded.shots_left,achieved_at=excluded.achieved_at,shot_record=excluded.shot_record
  WHERE excluded.score>room_scores.score OR (excluded.score=room_scores.score AND excluded.shots_left>room_scores.shots_left)
- RETURNING score`).bind(email, record.roomId, record.rulesVersion, name, score, shotsLeft, Date.now(), JSON.stringify(record.shots)).all();
+ RETURNING score`).bind(email, record.roomId, record.rulesVersion, name, score, shotsLeft, Date.now(), JSON.stringify(record.seed === void 0 ? record.shots : { seed: record.seed, shots: record.shots })).all();
   return result.results.length > 0;
 }
 async function removeScores(db, email) {
@@ -30,20 +30,42 @@ var GOAL = 6;
 var SHOTS = 16;
 var CLASSIC_RULES = { board: INITIAL_ROWS, queue: QUEUE, leftovers: RESERVES, goals: { R: GOAL, B: GOAL, G: GOAL, Y: GOAL }, shots: SHOTS };
 var cloneBoard = (board) => board.map((c) => [...c]);
+var colorOf = (piece) => piece.toUpperCase();
+var isLocked = (piece) => piece !== piece.toUpperCase();
+function streamColor(seed, stream, index) {
+  let h = (seed ^ Math.imul(stream + 1, 2654435761) ^ Math.imul(index + 1, 2246822507)) >>> 0;
+  h = Math.imul(h ^ h >>> 16, 2146121005);
+  h = Math.imul(h ^ h >>> 15, 2221713035);
+  h ^= h >>> 16;
+  return COLORS[(h >>> 0) % 4];
+}
+function queuedPiece(rules, index) {
+  return rules.endless ? streamColor(rules.endless.seed, WIDTH, index) : rules.queue[index];
+}
+function waitingPiece(rules, column, cursor) {
+  return rules.endless ? streamColor(rules.endless.seed, column, cursor) : rules.leftovers[column]?.[cursor];
+}
 function fromRows(rows) {
   return Array.from({ length: WIDTH }, (_, c) => rows.slice().reverse().flatMap((row) => row[c] === "." ? [] : [row[c]]));
+}
+function toRows(board) {
+  return Array.from({ length: HEIGHT }, (_, y) => Array.from({ length: WIDTH }, (_2, c) => board[c][HEIGHT - 1 - y] ?? ".").join(""));
 }
 function newRound(rules = CLASSIC_RULES) {
   return { board: fromRows(rules.board), cursors: Array(WIDTH).fill(0), shots: 0, score: 0, collected: { R: 0, B: 0, G: 0, Y: 0 }, outcome: "playing" };
 }
 function findMatches(board) {
   const found = /* @__PURE__ */ new Map();
+  const at = (c, r) => {
+    const piece = board[c]?.[r];
+    return piece && colorOf(piece);
+  };
   for (let c = 0; c < WIDTH; c++) for (let r = 0; r < board[c].length; r++) {
-    const color = board[c][r];
+    const color = at(c, r);
     for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
-      if (board[c - dc]?.[r - dr] === color) continue;
+      if (at(c - dc, r - dr) === color) continue;
       const line = [];
-      for (let x = c, y = r; x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT && board[x]?.[y] === color; x += dc, y += dr) line.push({ column: x, row: y });
+      for (let x = c, y = r; x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT && at(x, y) === color; x += dc, y += dr) line.push({ column: x, row: y });
       if (line.length >= 4) for (const cell of line) found.set(`${cell.column}:${cell.row}`, cell);
     }
   }
@@ -53,39 +75,43 @@ function removeAndFall(board, cells) {
   const removal = new Set(cells.map((cell) => `${cell.column}:${cell.row}`));
   return board.map((column, c) => column.filter((_, r) => !removal.has(`${c}:${r}`)));
 }
-function refill(board, cursors, leftovers = RESERVES) {
+function refillFrom(board, cursors, rules) {
   const added = [];
-  for (let c = 0; c < WIDTH; c++) while (board[c].length < 4 && cursors[c] < leftovers[c].length) {
+  for (let c = 0; c < WIDTH; c++) for (let piece = waitingPiece(rules, c, cursors[c]); board[c].length < 4 && piece; piece = waitingPiece(rules, c, cursors[c])) {
     added.push({ column: c, row: board[c].length });
-    board[c].push(leftovers[c][cursors[c]++]);
+    board[c].push(piece);
+    cursors[c]++;
   }
   return added;
 }
 function outcome(state, rules = CLASSIC_RULES) {
+  if (rules.endless) return state.shots >= rules.shots || state.board.some((c) => c.length >= HEIGHT) ? "lost" : "playing";
   if (COLORS.every((c) => state.collected[c] >= (rules.goals[c] ?? 0))) return "won";
   return state.shots >= rules.shots || state.board.every((c) => c.length >= HEIGHT) ? "lost" : "playing";
 }
 function takeShot(original, column, rules = CLASSIC_RULES, bumperHit = false) {
   if (original.outcome !== "playing" || original.shots >= rules.shots || !Number.isInteger(column) || column < 0 || column >= WIDTH || original.board[column].length >= HEIGHT) return null;
   const state = { ...original, board: cloneBoard(original.board), cursors: [...original.cursors], collected: { ...original.collected } };
-  const color = rules.queue[state.shots++];
+  const color = queuedPiece(rules, state.shots++);
   const frames = [];
   let wave = bumperHit ? 1 : 0;
-  const frame = (kind, cells = []) => frames.push({ kind, board: cloneBoard(state.board), cells: cells.map((c) => ({ ...c })), wave, score: state.score, collected: { ...state.collected } });
+  const frame = (kind, cells = [], unlocked = []) => frames.push({ kind, board: cloneBoard(state.board), cells: cells.map((c) => ({ ...c })), unlocked: unlocked.map((c) => ({ ...c })), wave, score: state.score, collected: { ...state.collected } });
   state.board[column].push(color);
   frame("placed", [{ column, row: state.board[column].length - 1 }]);
-  while (true) {
+  for (let pass = 0; pass < 80; pass++) {
     const matches = findMatches(state.board);
     if (matches.length) {
       wave++;
-      for (const { column: c, row: r } of matches) state.collected[state.board[c][r]]++;
+      const locked = matches.filter(({ column: c, row: r }) => isLocked(state.board[c][r])), cleared = matches.filter(({ column: c, row: r }) => !isLocked(state.board[c][r]));
+      for (const { column: c, row: r } of cleared) state.collected[colorOf(state.board[c][r])]++;
       state.score += matches.length * 10 * wave;
-      frame("clear", matches);
-      state.board = removeAndFall(state.board, matches);
+      frame("clear", cleared, locked);
+      for (const { column: c, row: r } of locked) state.board[c][r] = colorOf(state.board[c][r]);
+      state.board = removeAndFall(state.board, cleared);
       frame("gravity");
       continue;
     }
-    const added = refill(state.board, state.cursors, rules.leftovers);
+    const added = refillFrom(state.board, state.cursors, rules);
     if (added.length) frame("refill", added);
     if (!findMatches(state.board).length) break;
   }
@@ -100,124 +126,250 @@ function missShot(original, rules = CLASSIC_RULES) {
 }
 
 // src/physics.ts
-var ORIGIN = { x: 0.65, y: -1.1 };
-var BUMPERS = [{ x: 3.2, y: -0.6, r: 0.34 }, { x: 5.35, y: -1.45, r: 0.32 }];
-function velocity(aim) {
-  const speed = 2.2 + Math.max(0, Math.min(100, aim.power)) * 0.047, radians = aim.angle * Math.PI / 180;
-  return { x: Math.cos(radians) * speed, y: -Math.sin(radians) * speed };
-}
+var LANE = { x: 7.8, rest: 3.8, travel: 3, top: -2.1 };
+var FIELD = { left: 0.3, right: 6.7, ceiling: -3.4 };
+var EXIT = { x: 6.7, y: -3.4 };
+var BUMPERS = [{ x: 1.7, y: -0.9, r: 0.36 }, { x: 3, y: -2.2, r: 0.28 }];
+var BALL = 0.36;
+var SIDE = 0.3;
+var clamp = (power) => Math.max(0, Math.min(100, power));
+var exitSpeed = (power) => 0.1 + clamp(power) * 0.058;
+var compression = (power) => LANE.travel * clamp(power) / 100;
 function simulateShot(board, aim, bumpers = BUMPERS) {
-  const v = velocity(aim), dt = 1 / 120, gravity = 6.8;
-  let x = ORIGIN.x, y = ORIGIN.y, vx = v.x, vy = v.y;
-  const path = [{ x, y, t: 0 }], collisions = [];
-  let bounced = false, rebounds = 0;
-  for (let step = 1; step <= 720; step++) {
+  const power = clamp(aim.power), speed = exitSpeed(power), lane = 18 + power * 0.06, gravity = 6.8, dt = 1 / 120;
+  let x = LANE.x, y = LANE.rest + compression(power), t = 0;
+  const path = [{ x, y, t }], collisions = [];
+  let rebounds = 0, bumps = 0;
+  for (const rise = y - LANE.top, steps = Math.ceil(rise / 0.3); path.length <= steps; ) {
+    y -= rise / steps;
+    t += rise / steps / lane;
+    path.push({ x, y, t });
+  }
+  const rx = LANE.x - EXIT.x, ry = LANE.top - EXIT.y, arc = Math.PI / 2 * Math.hypot(rx, ry) / Math.SQRT2;
+  for (let i = 1; i <= 16; i++) {
+    const turn = i / 16 * Math.PI / 2;
+    x = EXIT.x + rx * Math.cos(turn);
+    y = LANE.top - ry * Math.sin(turn);
+    t += arc / 16 / (lane + (Math.max(speed, 1.4) - lane) * (i - 0.5) / 16);
+    path.push({ x, y, t });
+  }
+  x = EXIT.x;
+  y = EXIT.y;
+  let vx = -speed, vy = 0;
+  const rest = (column) => HEIGHT - board[column].length - 0.5;
+  for (let step = 1; step <= 1800; step++) {
     x += vx * dt;
     y += vy * dt + gravity * dt * dt * 0.5;
     vy += gravity * dt;
-    if (y < -3.4) {
-      y = -3.4;
+    t += dt;
+    if (y < FIELD.ceiling) {
+      y = FIELD.ceiling;
       vy = Math.abs(vy) * 0.78;
       rebounds++;
-      collisions.push({ x, y, t: step * dt, target: "ceiling" });
+      collisions.push({ x, y, t, target: "ceiling" });
     }
-    if (y >= -2.8 && y < HEIGHT) {
-      if (x < 0.24 && vx < 0) {
-        x = 0.24;
-        vx = Math.abs(vx) * 0.85;
-        rebounds++;
-        collisions.push({ x, y, t: step * dt, target: "rail" });
-      } else if (x > 6.76 && vx > 0) {
-        x = 6.76;
-        vx = -Math.abs(vx) * 0.85;
-        rebounds++;
-        collisions.push({ x, y, t: step * dt, target: "rail" });
-      }
+    if (x < FIELD.left && vx < 0) {
+      x = FIELD.left;
+      vx = Math.abs(vx) * 0.85;
+      rebounds++;
+      collisions.push({ x, y, t, target: "rail" });
+    } else if (x > FIELD.right && vx > 0) {
+      x = FIELD.right;
+      vx = -Math.abs(vx) * 0.85;
+      rebounds++;
+      collisions.push({ x, y, t, target: "rail" });
     }
     for (const [bumper, b] of bumpers.entries()) {
-      const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy), r = b.r + 0.36;
+      const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy), r = b.r + BALL;
       if (d < r && d > 1e-3) {
         const nx = dx / d, ny = dy / d, into = vx * nx + vy * ny;
         if (into < 0) {
-          vx -= 1.78 * into * nx;
-          vy -= 1.78 * into * ny;
+          const bounce = 1 + 0.78 * Math.max(0.25, 1 - Math.max(0, bumps++ - 3) * 0.2);
+          vx -= bounce * into * nx;
+          vy -= bounce * into * ny;
           x = b.x + nx * (r + 1e-3);
           y = b.y + ny * (r + 1e-3);
           rebounds++;
-          collisions.push({ x, y, t: step * dt, target: "bumper", bumper });
+          collisions.push({ x, y, t, target: "bumper", bumper });
         }
       }
     }
-    const p = { x, y, t: step * dt };
+    const column = Math.max(0, Math.min(WIDTH - 1, Math.floor(x)));
+    if (column > 0 && y > rest(column - 1) && x - column < SIDE && vx < 0) {
+      x = column + SIDE;
+      vx = -vx * 0.35;
+    } else if (column < WIDTH - 1 && y > rest(column + 1) && column + 1 - x < SIDE && vx > 0) {
+      x = column + 1 - SIDE;
+      vx = -vx * 0.35;
+    }
+    const p = { x, y, t };
     path.push(p);
-    if (vy > 0 && x >= -0.2 && x <= 7.2) {
-      for (let c = 0; c < 7; c++) {
-        if (!board[c].length) continue;
-        const cx = c + 0.5, cy = HEIGHT - board[c].length + 0.5;
-        if (Math.hypot(x - cx, y - cy) <= 0.83 && y < cy + 0.2) {
-          if (board[c].length >= HEIGHT) return { column: null, path, reason: "full", impact: p, rebounds, collisions };
-          if (!bounced) {
-            bounced = true;
-            vx *= 0.4;
-            vy = -Math.abs(vy) * 0.12;
-            y = cy - 0.85;
-            break;
-          }
-          return { column: c, path, reason: "landed", impact: p, rebounds, collisions };
-        }
-      }
-      if (y >= HEIGHT - 0.42) {
-        const c = Math.floor(x);
-        if (c >= 0 && c < 7 && board[c].length < HEIGHT) return { column: c, path, reason: "landed", impact: p, rebounds, collisions };
-      }
+    if (vy > 0 && y >= rest(column)) {
+      if (board[column].length >= HEIGHT) return { column: null, path, reason: "full", impact: p, rebounds, collisions };
+      const impact = { x: column + 0.5, y: rest(column), t: t + 0.04 };
+      path.push(impact);
+      return { column, path, reason: "landed", impact, rebounds, collisions };
     }
-    if (y > HEIGHT + 1.3 || x < -5 || x > 12) return { column: null, path, reason: "missed", impact: p, rebounds, collisions };
   }
   return { column: null, path, reason: "missed", impact: path[path.length - 1], rebounds, collisions };
 }
 
+// src/rooms.ts
+var bumpersAt = (room, shot) => room.shift ? room.shift[shot % room.shift.length] : room.bumpers;
+var ringAt = (room, shot) => room.rings.length ? room.rings[shot % room.rings.length] : null;
+var RINGS = [{ x: 5.57, y: -0.65 }, { x: 4.67, y: -1.49 }, { x: 3.99, y: -1.73 }];
+var CORNER = [{ x: 1.5, y: -1, r: 0.4 }];
+var MID = { x: 4.6, y: -1.2, r: 0.3 };
+var LAYOUTS = [
+  { bumpers: CORNER, rings: RINGS },
+  { bumpers: BUMPERS, rings: RINGS },
+  { bumpers: [...BUMPERS, MID], rings: [{ x: 5.57, y: -0.65 }, { x: 4.41, y: -2.37 }, { x: 5.9, y: -2 }] }
+];
+var ROOMS = [
+  { id: "drop", name: "The Drop Room", board: [".......", ".......", ".......", ".......", ".......", "......B", "......B", "RRR...B"], queue: "RBGYRBGRYB", leftovers: ["", "", "", "", "", "", ""], goals: { R: 4, B: 4 }, shots: 10, bumpers: [], rings: [], stars: { shotsLeft: 6, score: 80 } },
+  { id: "bank", name: "The Bank Room", board: [".......", ".......", ".......", ".BBB...", ".RRRBGY", "GYBGYBG", "YBGYBGY", "BGYBGYR"], queue: "RYGBGYRBRYGB", leftovers: RESERVES, goals: { R: 5, B: 5, G: 5 }, shots: 12, bumpers: CORNER, rings: RINGS, stars: { shotsLeft: 4, score: 500 } },
+  { id: "rebound", name: "The Rebound Room", ...CLASSIC_RULES, bumpers: BUMPERS, rings: RINGS, stars: { shotsLeft: 6, score: 580 } },
+  { id: "tight", name: "The Tight Room", board: [".......", ".G...R.", ".Y...Y.", ".B.B.GB", ".RRRBGY", "GYBGYBG", "YBGYBGY", "BGYBGYG"], queue: "RYGBGYRBRYGBGY", leftovers: RESERVES, goals: { R: 6, B: 6, G: 6, Y: 6 }, shots: 14, bumpers: CORNER, rings: RINGS, stars: { shotsLeft: 4, score: 700 } },
+  { id: "pinball", name: "The Pinball Room", board: [".......", ".......", ".......", "...BBB.", "YGBRRR.", "GBYGBYG", "YGBYGBY", "GYGBYGB"], queue: "RYGBGYRBRYGGBY", leftovers: [...RESERVES].reverse(), goals: { R: 6, B: 6, G: 6, Y: 6 }, shots: 14, ...LAYOUTS[2], stars: { shotsLeft: 4, score: 560 } },
+  { id: "locked", name: "The Locked Room", board: [".......", ".......", ".......", "...bBB.", "YGBRrR.", "GBYGBYG", "YGbYGBY", "GYGBYGB"], queue: "RBYGGYRBRYGGBYRB", leftovers: [...RESERVES].reverse(), goals: { R: 6, B: 6, G: 6, Y: 6 }, shots: 16, bumpers: CORNER, rings: RINGS, stars: { shotsLeft: 3, score: 800 } },
+  { id: "shift", name: "The Shifting Room", board: [".......", ".......", ".......", "..YY...", ".GRRBGY", "GYBGYBG", "YBGYBGY", "BGYBGYG"], queue: "YRGBGYRBRYGGBY", leftovers: RESERVES, goals: { R: 6, B: 6, G: 6, Y: 6 }, shots: 14, bumpers: CORNER, shift: [CORNER, [MID]], rings: [RINGS[0], RINGS[2]], stars: { shotsLeft: 3, score: 1100 } }
+];
+
 // src/gameplay.ts
-var RULES_VERSION = "2-bumper-start";
+var RULES_VERSION = "4-arcade";
+var RING_RADIUS = 0.1;
+var RING_BONUS = 25;
 function validAim(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const a = value;
-  return Object.keys(a).length === 2 && Number.isFinite(a.angle) && a.angle >= -180 && a.angle <= 180 && Number.isFinite(a.power) && a.power >= 0 && a.power <= 100;
+  return Object.keys(a).length === 1 && Number.isFinite(a.power) && a.power >= 0 && a.power <= 100;
+}
+function ringPass(shot, ring) {
+  if (!ring) return null;
+  for (let i = 1; i < shot.path.length; i++) {
+    const a = shot.path[i - 1], b = shot.path[i], dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
+    const along = length ? Math.max(0, Math.min(1, ((ring.x - a.x) * dx + (ring.y - a.y) * dy) / length)) : 0;
+    if (Math.hypot(a.x + dx * along - ring.x, a.y + dy * along - ring.y) <= RING_RADIUS) return b;
+  }
+  return null;
 }
 function fireShot(round, room, aim) {
   if (!validAim(aim) || round.outcome !== "playing") return null;
-  const shot = simulateShot(round.board, aim, room.bumpers);
+  const shot = simulateShot(round.board, aim, bumpersAt(room, round.shots)), ring = ringPass(shot, ringAt(room, round.shots));
+  const paid = ring ? { ...round, score: round.score + RING_BONUS } : round;
   const banked = shot.collisions.some((hit) => hit.target === "bumper");
-  const turn = shot.column === null ? null : takeShot(round, shot.column, room, banked);
-  const state = turn?.state ?? missShot(round, room);
-  return state ? { shot, turn, state } : null;
+  const turn = shot.column === null ? null : takeShot(paid, shot.column, room, banked);
+  const state = turn?.state ?? missShot(paid, room);
+  return state ? { shot, turn, state, ring } : null;
 }
 
-// src/rooms.ts
-var ROOMS = [
-  { id: "drop", name: "The Drop Room", board: [".......", ".......", ".......", ".......", ".......", ".......", ".BBB...", ".RRR..."], queue: "RBGYRBGRYB", leftovers: ["", "", "", "", "", "", ""], goals: { R: 4, B: 4 }, shots: 10, bumpers: [], stars: { shotsLeft: 6, score: 80 } },
-  { id: "bank", name: "The Bank Room", board: [".......", ".......", ".......", ".BBB...", ".RRRBGY", "GYBGYBG", "YBGYBGY", "BGYBGYR"], queue: "RYGBGYRBRYGB", leftovers: ["YRYGBY", "YYBGRY", "GRGYYG", "RGYRBY", "BBRYGR", "RYRBBR", "GGYBRR"], goals: { R: 5, B: 5, G: 5 }, shots: 12, bumpers: [{ x: 4.85, y: -1.05, r: 0.38 }], stars: { shotsLeft: 4, score: 500 } },
-  { id: "rebound", name: "The Rebound Room", ...CLASSIC_RULES, bumpers: BUMPERS, stars: { shotsLeft: 6, score: 580 } },
-  { id: "tight", name: "The Tight Room", board: [".......", ".......", ".....GY", ".BBB.BG", ".RRRBGY", "GYBGYBG", "YBGYBGY", "BGYBGYG"], queue: "RYGBGYRBRYGB", leftovers: ["YRYGBY", "YYBGRY", "GRGYYG", "RGYRBY", "BBRYGR", "RYRBBR", "GGYBRR"], goals: { R: 6, B: 6, G: 6, Y: 6 }, shots: 12, bumpers: BUMPERS, stars: { shotsLeft: 3, score: 600 } },
-  { id: "pinball", name: "The Pinball Room", board: [".......", ".......", ".......", "...BBB.", "YGBRRR.", "GBYGBYG", "YGBYGBY", "GYGBYGB"], queue: "RYGBGYRBRYGGBY", leftovers: ["GGYBRR", "RYRBBR", "BBRYGR", "RGYRBY", "GRGYYG", "YYBGRY", "YRYGBY"], goals: { R: 6, B: 6, G: 6, Y: 6 }, shots: 14, bumpers: [...BUMPERS, { x: 1.9, y: -2.05, r: 0.3 }], stars: { shotsLeft: 4, score: 650 } }
+// src/daily-table.ts
+var DAILY = [{ "seed": 3, "par": 10, "gold": 1270 }, { "seed": 10, "par": 6, "gold": 770 }, { "seed": 12, "par": 8, "gold": 1170 }, { "seed": 15, "par": 6, "gold": 1150 }, { "seed": 16, "par": 8, "gold": 800 }, { "seed": 17, "par": 5, "gold": 1300 }, { "seed": 21, "par": 10, "gold": 1170 }, { "seed": 25, "par": 7, "gold": 600 }, { "seed": 40, "par": 9, "gold": 980 }, { "seed": 43, "par": 8, "gold": 1190 }, { "seed": 61, "par": 6, "gold": 1330 }, { "seed": 67, "par": 7, "gold": 1690 }, { "seed": 68, "par": 9, "gold": 760 }, { "seed": 71, "par": 6, "gold": 1150 }, { "seed": 75, "par": 9, "gold": 860 }, { "seed": 84, "par": 10, "gold": 870 }, { "seed": 101, "par": 6, "gold": 600 }, { "seed": 112, "par": 10, "gold": 780 }, { "seed": 119, "par": 4, "gold": 1050 }, { "seed": 126, "par": 9, "gold": 780 }, { "seed": 129, "par": 7, "gold": 1180 }, { "seed": 135, "par": 9, "gold": 1100 }, { "seed": 140, "par": 9, "gold": 1340 }, { "seed": 141, "par": 10, "gold": 1100 }, { "seed": 154, "par": 9, "gold": 910 }, { "seed": 157, "par": 6, "gold": 650 }, { "seed": 179, "par": 10, "gold": 1010 }, { "seed": 192, "par": 10, "gold": 970 }, { "seed": 214, "par": 6, "gold": 970 }, { "seed": 215, "par": 9, "gold": 1140 }, { "seed": 219, "par": 7, "gold": 900 }, { "seed": 226, "par": 5, "gold": 1070 }, { "seed": 251, "par": 8, "gold": 1090 }, { "seed": 257, "par": 7, "gold": 620 }, { "seed": 262, "par": 7, "gold": 1050 }, { "seed": 288, "par": 8, "gold": 800 }, { "seed": 289, "par": 9, "gold": 1040 }, { "seed": 292, "par": 7, "gold": 730 }, { "seed": 305, "par": 8, "gold": 820 }, { "seed": 312, "par": 10, "gold": 760 }, { "seed": 314, "par": 9, "gold": 630 }, { "seed": 320, "par": 7, "gold": 800 }, { "seed": 332, "par": 9, "gold": 1100 }, { "seed": 337, "par": 5, "gold": 1240 }, { "seed": 350, "par": 5, "gold": 1290 }, { "seed": 359, "par": 9, "gold": 1090 }, { "seed": 363, "par": 9, "gold": 1160 }, { "seed": 369, "par": 9, "gold": 1400 }, { "seed": 380, "par": 9, "gold": 950 }, { "seed": 385, "par": 9, "gold": 1160 }, { "seed": 398, "par": 9, "gold": 1100 }, { "seed": 404, "par": 7, "gold": 810 }, { "seed": 405, "par": 8, "gold": 730 }, { "seed": 410, "par": 5, "gold": 780 }, { "seed": 416, "par": 10, "gold": 760 }, { "seed": 417, "par": 6, "gold": 1220 }, { "seed": 419, "par": 10, "gold": 800 }, { "seed": 428, "par": 10, "gold": 770 }, { "seed": 429, "par": 5, "gold": 900 }, { "seed": 430, "par": 8, "gold": 1060 }, { "seed": 431, "par": 7, "gold": 630 }, { "seed": 434, "par": 9, "gold": 1240 }, { "seed": 460, "par": 6, "gold": 1050 }, { "seed": 461, "par": 8, "gold": 600 }, { "seed": 463, "par": 8, "gold": 900 }, { "seed": 479, "par": 7, "gold": 800 }, { "seed": 487, "par": 10, "gold": 690 }, { "seed": 495, "par": 10, "gold": 740 }, { "seed": 497, "par": 8, "gold": 750 }, { "seed": 502, "par": 9, "gold": 700 }, { "seed": 506, "par": 10, "gold": 1050 }, { "seed": 513, "par": 5, "gold": 1340 }, { "seed": 514, "par": 8, "gold": 730 }, { "seed": 519, "par": 8, "gold": 1240 }, { "seed": 521, "par": 9, "gold": 710 }, { "seed": 528, "par": 10, "gold": 960 }, { "seed": 532, "par": 7, "gold": 1540 }, { "seed": 535, "par": 5, "gold": 1600 }, { "seed": 536, "par": 9, "gold": 530 }, { "seed": 562, "par": 6, "gold": 640 }, { "seed": 574, "par": 10, "gold": 1e3 }, { "seed": 575, "par": 9, "gold": 760 }, { "seed": 582, "par": 9, "gold": 1130 }, { "seed": 584, "par": 6, "gold": 700 }, { "seed": 586, "par": 10, "gold": 780 }, { "seed": 589, "par": 9, "gold": 1110 }, { "seed": 594, "par": 7, "gold": 960 }, { "seed": 612, "par": 7, "gold": 730 }, { "seed": 613, "par": 10, "gold": 1020 }, { "seed": 619, "par": 10, "gold": 770 }];
+
+// src/daily.ts
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = a + 1831565813 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function fill(next, heights) {
+  const board = Array.from({ length: WIDTH }, () => []);
+  for (let row = 0; row < HEIGHT; row++) for (let c = 0; c < WIDTH; c++) {
+    if (heights[c] <= row) continue;
+    const first = Math.floor(next() * 4);
+    for (let turn = 0; turn < 4; turn++) {
+      board[c][row] = COLORS[(first + turn) % 4];
+      if (!findMatches(board).length) break;
+    }
+  }
+  return toRows(board);
+}
+var colors = (next, length) => Array.from({ length }, () => COLORS[Math.floor(next() * 4)]).join("");
+var DAILY_SHOTS = 14;
+var ENDLESS_SHOTS = 300;
+var SHAPES = [
+  [".bbb...", ".aaabcd", "cdbcdbc", "dbcdbcd", "bcdbcdc"],
+  [".bbb...", ".aaabcd", "cdbcdbc", "dbcdbcd", "bcdbcda"],
+  ["..dd...", ".caabcd", "cdbcdbc", "dbcdbcd", "bcdbcdc"],
+  [".b.....", ".bca...", ".aacbcd", "cdbcdbc", "dbcdbcd", "bcdbcdc"]
 ];
+function shuffled(next, items) {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const k = Math.floor(next() * (i + 1));
+    [out[i], out[k]] = [out[k], out[i]];
+  }
+  return out;
+}
+function seededRoom(seed) {
+  const next = seeded(seed), paint = shuffled(next, COLORS), mirror = next() < 0.5;
+  const rows = SHAPES[Math.floor(next() * SHAPES.length)].map((row) => [...row].map((ch) => ch === "." ? ch : paint["abcd".indexOf(ch)]).join("")).map((row) => mirror ? [...row].reverse().join("") : row);
+  const board = fromRows([...Array(HEIGHT - rows.length).fill("......."), ...rows]);
+  for (let extra = Math.floor(next() * 3); extra > 0; extra--) {
+    const c = Math.floor(next() * WIDTH), first = Math.floor(next() * 4);
+    if (board[c].length > 5) continue;
+    for (let turn = 0; turn < 4; turn++) {
+      board[c].push(COLORS[(first + turn) % 4]);
+      if (!findMatches(board).length) break;
+      board[c].pop();
+    }
+  }
+  const rest = [...shuffled(next, [...COLORS, ...COLORS, ...COLORS]), ...colors(next, DAILY_SHOTS - 12)], lead = rest.indexOf(paint[0]);
+  [rest[0], rest[lead]] = [rest[lead], rest[0]];
+  const leftovers = Array.from({ length: WIDTH }, () => colors(next, 6)), goal = 5 + Math.floor(next() * 2), skip = next() < 0.35 ? Math.floor(next() * 4) : -1, goals = {};
+  for (const [k, c] of COLORS.entries()) if (k !== skip) goals[c] = goal;
+  return { board: toRows(board), queue: rest.join(""), leftovers, goals, shots: DAILY_SHOTS, ...LAYOUTS[Math.floor(next() * LAYOUTS.length)] };
+}
+var DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+function dayNumber(date) {
+  const m = DAY.exec(date);
+  if (!m) return null;
+  const time = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])), back = new Date(time);
+  return back.getUTCFullYear() === Number(m[1]) && back.getUTCMonth() === Number(m[2]) - 1 && back.getUTCDate() === Number(m[3]) ? Math.round(time / 864e5) : null;
+}
+var dailyDate = (id) => id.startsWith("daily-") ? id.slice(6) : null;
+function dailyRoom(date) {
+  const day = dayNumber(date);
+  if (day === null || !DAILY.length) return void 0;
+  const entry = DAILY[day % DAILY.length], base = seededRoom(entry.seed);
+  return { ...base, id: `daily-${date}`, name: "The Daily Room", stars: { shotsLeft: Math.max(1, base.shots - entry.par - 2), score: entry.gold } };
+}
+function endlessRoom(seed) {
+  const next = seeded(seed);
+  return { id: "endless", name: "The Endless Room", board: fill(next, Array(WIDTH).fill(4)), queue: "", leftovers: [], goals: {}, shots: ENDLESS_SHOTS, ...LAYOUTS[1], stars: { shotsLeft: 0, score: Number.MAX_SAFE_INTEGER }, endless: { seed } };
+}
+var validSeed = (seed) => Number.isInteger(seed) && seed >= 0 && seed < 2 ** 31;
 function roomById(id) {
-  return ROOMS.find((room) => room.id === id);
+  if (typeof id !== "string") return void 0;
+  const date = dailyDate(id);
+  return date ? dailyRoom(date) : ROOMS.find((room) => room.id === id);
 }
 
 // src/replay.ts
-function replayWin(value) {
+function recordRoom(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const data = value, room = roomById(data.roomId);
-  if (Object.keys(data).sort().join(",") !== "assisted,roomId,rulesVersion,shots" || !room || data.rulesVersion !== RULES_VERSION || data.assisted !== false || !Array.isArray(data.shots) || !data.shots.length || data.shots.length > room.shots) return null;
+  const data = value, endless = data.roomId === "endless";
+  if (Object.keys(data).sort().join(",") !== (endless ? "assisted,roomId,rulesVersion,seed,shots" : "assisted,roomId,rulesVersion,shots")) return null;
+  const room = endless ? validSeed(data.seed) ? endlessRoom(data.seed) : void 0 : roomById(data.roomId);
+  if (!room || data.rulesVersion !== RULES_VERSION || data.assisted !== false || !Array.isArray(data.shots) || !data.shots.length || data.shots.length > room.shots || !data.shots.every(validAim)) return null;
+  return room;
+}
+function replayWin(value) {
+  const room = recordRoom(value);
+  if (!room) return null;
+  const data = value;
   let state = newRound(room);
   for (const aim of data.shots) {
-    if (!validAim(aim)) return null;
     const fired = fireShot(state, room, aim);
     if (!fired) return null;
     state = fired.state;
   }
-  if (state.outcome !== "won") return null;
-  return { room, state, record: { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: data.shots.map((a) => ({ angle: a.angle, power: a.power })) } };
+  if (room.endless ? state.outcome === "playing" : state.outcome !== "won") return null;
+  return { room, state, record: { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: data.shots.map((a) => ({ power: a.power })), ...room.endless ? { seed: room.endless.seed } : {} } };
 }
 
 // src/server.ts
@@ -282,9 +434,9 @@ var server_default = { async fetch(request, env) {
       return json({ removed: true });
     }
     if (path === "/api/leaderboard") {
-      const room2 = roomById(url.searchParams.get("room"));
-      if (!room2 || url.searchParams.get("version") !== RULES_VERSION) return json({ error: "Unknown room or rules version." }, 400);
-      return json(await readBoard(env.DB, room2.id, RULES_VERSION, email));
+      const id = url.searchParams.get("room"), known = id === "endless" ? id : roomById(id)?.id;
+      if (!known || url.searchParams.get("version") !== RULES_VERSION) return json({ error: "Unknown room or rules version." }, 400);
+      return json(await readBoard(env.DB, known, RULES_VERSION, email));
     }
     let payload;
     try {
@@ -293,9 +445,10 @@ var server_default = { async fetch(request, env) {
       return json({ error: "Invalid shot record." }, 400);
     }
     const verified = replayWin(payload);
-    if (!verified) return json({ error: "Only a complete, unassisted win under the current rules can be ranked." }, 422);
-    const { room, state, record } = verified;
-    const newBest = await saveBest(env.DB, email, displayName(request.headers), record, state.score, room.shots - state.shots);
+    if (!verified) return json({ error: "Only a complete, unassisted run under the current rules can be ranked." }, 422);
+    const { room, state, record } = verified, date = dailyDate(room.id);
+    if (date && Math.abs(dayNumber(date) - Math.floor(Date.now() / 864e5)) > 1) return json({ error: "That daily room has closed." }, 422);
+    const newBest = await saveBest(env.DB, email, displayName(request.headers), record, state.score, room.endless ? state.shots : room.shots - state.shots);
     return json({ newBest, ...await readBoard(env.DB, room.id, RULES_VERSION, email) });
   } catch {
     console.error("Dotfall leaderboard storage operation failed");

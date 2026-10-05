@@ -1,28 +1,43 @@
-import { COLORS, newRound, cloneBoard } from './engine.js';
-import { ORIGIN, pullAim } from './physics.js';
-import { fireShot, RULES_VERSION } from './gameplay.js';
-import { ROOMS, earnedStars } from './rooms.js';
-import { readProgress, saveWin, unlocked } from './progress.js';
+import { COLORS, WIDTH, newRound, cloneBoard, colorOf, isLocked, queuedPiece, waitingPiece } from './engine.js';
+import { LANE, FIELD, EXIT, compression, pullPower, pullBands } from './physics.js';
+import { fireShot, ringPulls, RULES_VERSION, RING_BONUS } from './gameplay.js';
+import { ROOMS, earnedStars, bumpersAt, ringAt } from './rooms.js';
+import { dailyRoom, endlessRoom, localDate, dailyDate } from './daily.js';
+import { readProgress, saveWin, store, unlocked, lifetimeStars, liveStreak, emptyProgress } from './progress.js';
 import { getSession, getBoard, submitWin, deleteMyScores, rememberWin, pendingWin, forgetWin } from './leaderboard-client.js';
-import { dotling, NAMES } from './dotling.js';
+import { dotling, wearHat, NAMES, HATS, CABINETS } from './dotling.js';
+import { shareResult, resultText, drawCard } from './share.js';
 import { GameAudio } from './audio.js';
 const el = (id) => document.getElementById(id);
-let progress = { stars: {}, best: {} };
+let progress = emptyProgress();
 try {
     progress = readProgress(localStorage);
 }
 catch { }
-let room = ROOMS[0];
+let room = ROOMS[0], lastRoom = ROOMS[0];
 let assisted = false, shotRecord = [], session = null, currentWin = null, boardLoad = 0, submission = null, activeRecord = null;
-let round = newRound(room), visible = cloneBoard(round.board), aim = { angle: 78, power: 45 }, started = false, phase = 'ready', wave = 1, shownScore = 0, shownCollected = { ...round.collected }, epoch = 0, lastFlight = null;
+let round = newRound(room), visible = cloneBoard(round.board), aim = { power: 0 }, charge = 0, held = false, started = false, phase = 'ready', wave = 1, shownScore = 0, shownCollected = { ...round.collected }, epoch = 0, lastFlight = null;
 let drag = null;
+let bands = [], ringShots = [], bandKey = '';
+// The shot whose bumpers, ring and gauge are on screen; it trails round.shots while a dot is in flight.
+let shownShot = 0, shotLog = [];
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+const mode = () => room.endless ? 'endless' : dailyDate(room.id) ? 'daily' : 'rooms';
+const earned = (reward) => lifetimeStars(progress) >= reward.stars;
+// Only rewards that have been earned are ever shown, whatever storage says.
+function dress() { const hat = HATS.find(h => h.id === progress.wear.hat), cabinet = CABINETS.find(c => c.id === progress.wear.cabinet); wearHat(hat && earned(hat) ? hat.id : 'none'); el('arena').dataset.theme = cabinet && earned(cabinet) ? cabinet.id : 'lavender'; }
+function buzz(pattern) { if (audio.effects && !reduced.matches)
+    try {
+        navigator.vibrate?.(pattern);
+    }
+    catch { } }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const waits = new Map(), animations = new Set(), flights = new Set();
 const audio = new GameAudio((message, needsGesture) => { el('audio-note').textContent = message; el('enable-audio').hidden = !needsGesture; const playing = audio.diagnostics().playing; el('equalizer').classList.toggle('playing', playing); syncMusicButton(); });
 function delay(ms, token) { return new Promise(resolve => { const id = setTimeout(() => { waits.delete(id); resolve(token === epoch); }, reduced.matches ? 40 : ms); waits.set(id, resolve); }); }
-function interactive() { return started && (phase === 'ready' || phase === 'aiming') && round.outcome === 'playing'; }
+function interactive() { return (phase === 'ready' || phase === 'aiming') && round.outcome === 'playing'; }
 function say(message) { el('message').textContent = message; }
-function summary() { return { room: { id: room.id, name: room.name, shotBudget: room.shots, goals: { ...room.goals } }, rulesVersion: RULES_VERSION, assisted, phase, started, aim: { ...aim }, shotsUsed: round.shots, shotsRemaining: room.shots - round.shots, score: shownScore, collected: { ...shownCollected }, outcome: round.outcome, board: visible.map(c => [...c]), reserveCursors: [...round.cursors], lastFlight: lastFlight ? { column: lastFlight.column === null ? null : lastFlight.column + 1, reason: lastFlight.reason, rebounds: lastFlight.rebounds, bumperHits: lastFlight.collisions.filter(c => c.target === 'bumper').length } : null, audio: audio.diagnostics() }; }
+function summary() { return { room: { id: room.id, name: room.name, shotBudget: room.shots, goals: { ...room.goals }, seed: room.endless?.seed ?? null }, mode: mode(), ring: ringAt(room, shownShot), lifetimeStars: lifetimeStars(progress), streak: liveStreak(progress, localDate()), endlessBest: progress.endless, rulesVersion: RULES_VERSION, assisted, phase, started, aim: { ...aim }, shotsUsed: round.shots, shotsRemaining: room.shots - round.shots, score: shownScore, collected: { ...shownCollected }, outcome: round.outcome, board: visible.map(c => [...c]), reserveCursors: [...round.cursors], lastFlight: lastFlight ? { column: lastFlight.column === null ? null : lastFlight.column + 1, reason: lastFlight.reason, rebounds: lastFlight.rebounds, bumperHits: lastFlight.collisions.filter(c => c.target === 'bumper').length } : null, audio: audio.diagnostics() }; }
 function showBoard(data) {
     const body = el('leaderboard-body');
     body.replaceChildren();
@@ -35,9 +50,9 @@ function showBoard(data) {
         }
         body.append(tr);
     }
-    el('board-note').textContent = data.top.length ? '' : 'No verified wins yet. Yours could be first.';
+    el('board-note').textContent = data.top.length ? '' : 'No verified scores yet. Yours could be first.';
 }
-async function loadBoard() { const token = ++boardLoad, id = room.id; el('leaderboard-room').textContent = room.name; el('leaderboard-body').replaceChildren(); el('board-note').textContent = 'Loading scores…'; try {
+async function loadBoard() { const token = ++boardLoad, id = room.id, date = dailyDate(id); el('leaderboard-room').textContent = date ? `${room.name} · ${date}` : room.name; el('leaderboard-left').textContent = room.endless ? 'Shots' : 'Left'; el('leaderboard-body').replaceChildren(); el('board-note').textContent = 'Loading scores…'; try {
     const data = await getBoard(id);
     if (token === boardLoad)
         showBoard(data);
@@ -117,7 +132,7 @@ function rankWin() {
         target.textContent = 'Played with ChatGPT — not ranked';
         return;
     }
-    currentWin ??= { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: shotRecord.map(a => ({ ...a })) };
+    currentWin ??= { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: shotRecord.map(a => ({ ...a })), ...(room.endless ? { seed: room.endless.seed } : {}) };
     const saved = preserveWin(currentWin);
     if (session?.signedIn) {
         void saveRecord(currentWin);
@@ -149,7 +164,7 @@ async function initializeScores() {
         el('signout').hidden = !session.signedIn;
         el('remove-score').hidden = !session.signedIn;
         const record = storedWin();
-        if (phase === 'end' && round.outcome === 'won' && !assisted && currentWin)
+        if (phase === 'end' && (round.outcome === 'won' || room.endless) && !assisted && currentWin)
             rankWin();
         else if (session.signedIn && record)
             await saveRecord(record);
@@ -159,8 +174,40 @@ async function initializeScores() {
     }
     void loadBoard();
 }
-function renderRooms() { el('room-picker').innerHTML = ROOMS.map((r, i) => `<button id="room-${r.id}" class="room-button" aria-pressed="${r === room}" ${unlocked(progress, i) ? '' : 'disabled'} aria-label="Room ${i + 1}, ${r.name}, ${progress.stars[r.id] ?? 0} stars${unlocked(progress, i) ? '' : ', locked'}"><span>${i + 1}</span><span>${'★'.repeat(progress.stars[r.id] ?? 0) || '☆'}</span></button>`).join(''); for (const r of ROOMS)
-    bindButton(`room-${r.id}`, () => { room = r; restart(); }); }
+function renderRooms() {
+    const now = mode(), date = localDate(), streak = liveStreak(progress, date), done = progress.daily[dailyDate(room.id) ?? date] ?? 0;
+    el('mode-picker').innerHTML = [['rooms', 'Rooms'], ['daily', 'Daily'], ['endless', 'Endless']].map(([id, label]) => `<button id="mode-${id}" class="mode-button" aria-pressed="${id === now}" ${id === 'daily' && !dailyRoom(date) ? 'disabled' : ''}>${label}${id === 'daily' && streak ? ` <b aria-label="streak ${streak}">${streak}</b>` : ''}</button>`).join('');
+    bindButton('mode-rooms', () => { if (mode() !== 'rooms') {
+        room = lastRoom;
+        restart();
+    } });
+    bindButton('mode-daily', () => { const today = dailyRoom(localDate()); if (today && room.id !== today.id) {
+        room = today;
+        restart();
+    } });
+    bindButton('mode-endless', () => { if (mode() !== 'endless') {
+        room = endlessRoom(newSeed());
+        restart();
+    } });
+    el('room-picker').innerHTML = now === 'rooms' ? ROOMS.map((r, i) => `<button id="room-${r.id}" class="room-button" aria-pressed="${r === room}" ${unlocked(progress, i) ? '' : 'disabled'} aria-label="Room ${i + 1}, ${r.name}, ${progress.stars[r.id] ?? 0} stars${unlocked(progress, i) ? '' : ', locked'}"><span>${i + 1}</span><span>${'★'.repeat(progress.stars[r.id] ?? 0) || '☆'}</span></button>`).join('')
+        : `<p id="mode-note" class="mode-note">${now === 'daily' ? `${dailyDate(room.id)} · ${done ? '★'.repeat(done) + '☆'.repeat(3 - done) : 'Not cleared yet'} · Streak ${streak} ${streak === 1 ? 'day' : 'days'} · Best ${progress.streak.best}` : `Best run ${progress.endless} points · A new board every run`}</p>`;
+    if (now === 'rooms')
+        for (const r of ROOMS)
+            bindButton(`room-${r.id}`, () => { room = lastRoom = r; restart(); });
+}
+function renderWardrobe() {
+    const total = lifetimeStars(progress), next = [...HATS, ...CABINETS].map(r => r.stars).filter(n => n > total).sort((a, b) => a - b)[0];
+    el('wardrobe-note').textContent = `${total} lifetime ${total === 1 ? 'star' : 'stars'}.${next ? ` Next unlock at ${next}.` : ' Everything is unlocked.'}`;
+    const row = (kind, items) => items.map(r => `<button id="${kind}-${r.id}" class="reward" aria-pressed="${progress.wear[kind] === r.id && earned(r)}" ${earned(r) ? '' : 'disabled'}>${r.name}${earned(r) ? '' : ` <small>${r.stars}★</small>`}</button>`).join('');
+    el('hats').innerHTML = row('hat', HATS);
+    el('cabinets').innerHTML = row('cabinet', CABINETS);
+    for (const [kind, items] of [['hat', HATS], ['cabinet', CABINETS]])
+        for (const r of items)
+            bindButton(`${kind}-${r.id}`, () => { progress.wear[kind] = r.id; try {
+                store(localStorage, progress);
+            }
+            catch { } dress(); renderWardrobe(); render(); });
+}
 function render(frame) {
     if (frame) {
         visible = cloneBoard(frame.board);
@@ -169,32 +216,32 @@ function render(frame) {
         if (frame.wave)
             wave = frame.wave;
     }
+    const run = Boolean(room.endless), wanted = COLORS.filter(c => room.goals[c]);
     el('score').textContent = String(shownScore);
-    el('shots').textContent = String(room.shots - round.shots);
+    el('shots').textContent = String(run ? round.shots : room.shots - round.shots);
+    el('shots-label').textContent = run ? 'Shots' : 'Shots left';
     el('multiplier').textContent = `×${wave}`;
     el('room-name').textContent = room.name.toUpperCase();
-    el('goal-help').textContent = `Collect ${COLORS.filter(c => room.goals[c]).map(c => `${room.goals[c]} ${NAMES[c]}`).join(', ')} in ${room.shots} shots. Connect 4 in a straight line.`;
-    el('star-help').textContent = `★ Clear · ★★ ${room.stars.shotsLeft} shots left · ★★★ ${room.stars.score} points`;
-    const clear = new Set(frame?.kind === 'clear' ? frame.cells.map(x => `${x.column}:${x.row}`) : []), landed = new Set(frame?.kind === 'placed' || frame?.kind === 'refill' ? frame.cells.map(x => `${x.column}:${x.row}`) : []);
-    el('board').innerHTML = visible.flatMap((stack, c) => stack.map((color, r) => `<div class="piece ${clear.has(`${c}:${r}`) ? 'clearing' : landed.has(`${c}:${r}`) ? 'landing' : frame?.kind === 'gravity' ? 'falling' : ''}" style="left:${c * 100 / 7}%;top:${(7 - r) * 100 / 8}%" data-color="${color}" data-cell="${c}:${r}">${dotling(color, 0, clear.has(`${c}:${r}`))}</div>`)).join('');
+    el('goal-help').textContent = run ? 'Score as much as you can. The run ends when a stack reaches the top.' : `Collect ${wanted.map(c => `${room.goals[c]} ${NAMES[c]}`).join(', ')} in ${room.shots} shots. Connect 4 in a straight line.`;
+    el('star-help').textContent = run ? `Best run ${progress.endless} points` : `★ Clear · ★★ ${room.stars.shotsLeft} shots left · ★★★ ${room.stars.score} points`;
+    const cell = (x) => `${x.column}:${x.row}`, clear = new Set(frame?.kind === 'clear' ? frame.cells.map(cell) : []), opened = new Set(frame?.kind === 'clear' ? frame.unlocked.map(cell) : []), landed = new Set(frame?.kind === 'placed' || frame?.kind === 'refill' ? frame.cells.map(cell) : []);
+    // The rest of the cast cheers while a line clears.
+    el('board').innerHTML = visible.flatMap((stack, c) => stack.map((piece, r) => {
+        const id = `${c}:${r}`, state = clear.has(id) ? 'clearing' : opened.has(id) ? 'unlocking' : landed.has(id) ? 'landing' : frame?.kind === 'gravity' ? 'falling' : frame?.kind === 'clear' ? 'cheer' : '';
+        return `<div class="piece ${state}${isLocked(piece) ? ' locked' : ''}" style="left:${c * 100 / 7}%;top:${(7 - r) * 100 / 8}%;--col:${c}" data-color="${piece}" data-cell="${id}">${dotling(colorOf(piece), 0, clear.has(id))}${isLocked(piece) ? '<span class="lock" role="img" aria-label="locked"></span>' : ''}</div>`;
+    })).join('');
     el('column-labels').innerHTML = Array.from({ length: 7 }, (_, c) => `<span>${c + 1}</span>`).join('');
-    const current = room.queue[round.shots];
-    el('launcher').innerHTML = current && round.outcome === 'playing' && phase !== 'flight' ? dotling(current) : '';
-    el('launcher').setAttribute('aria-label', current ? `${NAMES[current]}. Pull down and back, then release. Angle ${Math.round(aim.angle)} degrees. Power ${Math.round(aim.power)} percent.` : 'Round complete');
-    el('launcher').setAttribute('aria-disabled', String(started && !interactive()));
+    const current = queuedPiece(room, round.shots);
+    el('launcher').innerHTML = current && round.outcome === 'playing' && phase !== 'flight' ? `<div class="plunger-dot">${dotling(current)}</div>` : '';
+    el('launcher').setAttribute('aria-label', current ? `${NAMES[current]} on the plunger. Pull back, then let go. The farther the pull, the more power. Down and Up arrows pull and ease by five percent, Right and Left by one, Enter lets go. Pull ${Math.round(aim.power)} percent.` : 'Round complete');
+    el('launcher').setAttribute('aria-disabled', String(!interactive()));
     el('current-name').textContent = current && round.outcome === 'playing' ? NAMES[current] : '';
-    el('next-pieces').innerHTML = round.outcome === 'playing' ? room.queue.slice(round.shots + 1, round.shots + 3).split('').map(c => dotling(c)).join('') : '';
-    el('goals').innerHTML = COLORS.filter(c => room.goals[c]).map(c => { const goal = room.goals[c], done = shownCollected[c] >= goal; return `<div class="goal ${done ? 'done' : ''}" aria-label="${NAMES[c]}: ${Math.max(0, goal - shownCollected[c])} remaining">${dotling(c, 0, done)}<div class="goal-copy"><strong>${NAMES[c]}</strong><span>${done ? 'Collected!' : 'still to collect'}</span><div class="goal-progress"><i style="width:${Math.min(100, shownCollected[c] / goal * 100)}%"></i></div></div><span class="goal-count">${done ? '✓' : Math.max(0, goal - shownCollected[c])}</span></div>`; }).join('');
-    el('goal-strip').innerHTML = COLORS.filter(c => room.goals[c]).map(c => { const left = Math.max(0, room.goals[c] - shownCollected[c]); return `<div class="mini-goal ${left ? '' : 'done'}" aria-label="${NAMES[c]}: ${left} remaining">${dotling(c, 0, !left)}<b>${left || '✓'}</b></div>`; }).join('');
-    el('angle-label').textContent = `${Math.round(aim.angle)}°`;
-    el('power-label').textContent = `${Math.round(aim.power)}%`;
-    el('angle').value = String(aim.angle);
-    el('strength').value = String(aim.power);
-    const locked = started && !interactive();
-    for (const id of ['launch', 'angle', 'strength'])
-        el(id).disabled = locked;
-    el('launch').textContent = started ? (phase === 'flight' || phase === 'resolving' ? 'In flight…' : 'Launch') : 'Play';
-    el('board').setAttribute('aria-busy', String(phase === 'flight' || phase === 'resolving'));
+    el('next-pieces').innerHTML = round.outcome === 'playing' ? [1, 2].map(i => queuedPiece(room, round.shots + i)).filter((c) => Boolean(c)).map(c => dotling(c)).join('') : '';
+    el('goals').innerHTML = run ? `<div class="goal run-goal"><div class="goal-copy"><strong>This run</strong><span>${shownScore} points · best ${progress.endless}</span></div></div>` : wanted.map(c => { const goal = room.goals[c], done = shownCollected[c] >= goal; return `<div class="goal ${done ? 'done' : ''}" aria-label="${NAMES[c]}: ${Math.max(0, goal - shownCollected[c])} remaining">${dotling(c, 0, done)}<div class="goal-copy"><strong>${NAMES[c]}</strong><span>${done ? 'Collected!' : 'still to collect'}</span><div class="goal-progress"><i style="width:${Math.min(100, shownCollected[c] / goal * 100)}%"></i></div></div><span class="goal-count">${done ? '✓' : Math.max(0, goal - shownCollected[c])}</span></div>`; }).join('');
+    el('goal-strip').innerHTML = wanted.map(c => { const left = Math.max(0, room.goals[c] - shownCollected[c]); return `<div class="mini-goal ${left ? '' : 'done'}" aria-label="${NAMES[c]}: ${left} remaining">${dotling(c, 0, !left)}<b>${left || '✓'}</b></div>`; }).join('');
+    el('waiting').innerHTML = Array.from({ length: WIDTH }, (_, c) => { const piece = waitingPiece(room, c, round.cursors[c]); return `<span>${piece ? dotling(piece) : ''}</span>`; }).join('');
+    el('power-label').textContent = drag || held || lastFlight ? `${Math.round(aim.power)}%` : '✧';
+    el('board').setAttribute('aria-busy', String(phase === 'winding' || phase === 'flight' || phase === 'resolving'));
     drawField();
 }
 function geometry() { const board = el('board').getBoundingClientRect(), arena = el('arena').getBoundingClientRect(), cell = board.width / 7; return { board, arena, cell, x: board.left - arena.left, y: board.top - arena.top }; }
@@ -202,32 +249,52 @@ function drawField() {
     const { arena, cell, x, y } = geometry();
     if (!cell)
         return;
-    const ax = x + ORIGIN.x * cell, ay = y + ORIGIN.y * cell, dx = drag?.dx ?? 0, dy = drag?.dy ?? 0, dist = Math.hypot(dx, dy), scale = dist ? Math.min(dist, cell * 1.6) / dist : 0;
-    const lx = ax + dx * scale, ly = ay + dy * scale;
-    const launcher = el('launcher');
-    launcher.style.width = `${cell * 1.13}px`;
-    launcher.style.height = `${cell * 1.13}px`;
-    launcher.style.left = `${lx - cell * .565}px`;
-    launcher.style.top = `${ly - cell * .565}px`;
-    launcher.style.transform = drag ? `rotate(${-dx * .08}deg) scale(1.06,.94)` : '';
-    const anchor = el('sling-anchor');
-    anchor.style.left = `${ax - cell * .39}px`;
-    anchor.style.top = `${ay + cell * .2}px`;
-    anchor.style.width = `${cell * .78}px`;
-    anchor.style.height = `${cell * .7}px`;
-    const bands = el('sling-bands');
-    bands.setAttribute('viewBox', `0 0 ${arena.width} ${arena.height}`);
-    bands.innerHTML = `<path d="M ${ax - cell * .31} ${ay + cell * .25} L ${lx} ${ly + cell * .12} L ${ax + cell * .31} ${ay + cell * .25}"/>`;
+    const px = (v) => x + v * cell, py = (v) => y + v * cell, point = (a, b) => `${px(a)} ${py(b)}`;
+    // The cabinet: left wall, ceiling, the arch over the lane, and the lane itself.
+    const inner = LANE.x - .6, outer = LANE.x + .56, top = FIELD.ceiling - .46, floor = LANE.rest + LANE.travel + 1.1, left = -.16, gate = LANE.top + .35;
+    // The pull knob sticks out below the cabinet and travels with the plunger.
+    const pulled = compression(charge), grip = Math.max(cell * .42, 15), knobRest = arena.height + grip * .7, knob = knobRest + pulled * cell;
+    const shell = `M ${point(left, 0)} L ${point(left, top)} L ${point(EXIT.x, top)} A ${(outer - EXIT.x) * cell} ${(LANE.top - top) * cell} 0 0 1 ${point(outer, LANE.top)} L ${point(outer, floor)} L ${point(inner, floor)} L ${point(inner, gate)}`;
+    const well = `M ${point(inner, gate)} L ${point(inner, floor)} L ${point(outer, floor)} L ${point(outer, LANE.top)} A ${(outer - EXIT.x) * cell} ${(LANE.top - top) * cell} 0 0 0 ${point(EXIT.x, top)} L ${point(EXIT.x, FIELD.ceiling + .5)} A ${(inner - EXIT.x) * cell} ${(gate - FIELD.ceiling - .5) * cell} 0 0 1 ${point(inner, gate)} Z`;
+    const cap = LANE.rest + .5 + pulled, coils = 7, spring = Array.from({ length: coils + 1 }, (_, i) => `${i ? 'L' : 'M'} ${px(LANE.x + (i === 0 || i === coils ? 0 : i % 2 ? .26 : -.26))} ${py(cap + (floor - cap) * i / coils)}`).join(' ');
+    // The gauge outside the lane: how far to pull for each column on this board.
+    const key = room.id + (room.endless?.seed ?? '') + round.board.map(c => c.length).join('') + '/' + round.shots;
+    if (key !== bandKey && (phase === 'ready' || phase === 'aiming' || phase === 'end' || !bandKey)) {
+        bandKey = key;
+        shownShot = round.shots;
+        bands = pullBands(round.board, bumpersAt(room, shownShot));
+        ringShots = ringPulls(round, room);
+    }
+    const at = (p) => py(LANE.rest + .5 + compression(p)), strip = px(outer + .1), size = Math.max(8, cell * .27), mark = LANE.rest + .5 + compression(aim.power);
+    const gauge = bands.map(b => {
+        const y0 = at(b.from - .5), y1 = at(b.to + .5), kind = b.bumper ? 'band-bumper' : b.column === null ? 'band-full' : b.column % 2 ? 'band-odd' : 'band-even', label = b.bumper ? '✦' : b.column === null ? '' : String(b.column + 1);
+        return `<rect class="band ${kind}" x="${strip}" y="${y0}" width="${cell * .12}" height="${Math.max(0, y1 - y0)}"/>${label && b.to - b.from >= 2 ? `<text class="band-label" x="${strip + cell * .34}" y="${(y0 + y1) / 2}" font-size="${size}">${label}</text>` : ''}`;
+    }).join('')
+        // Pulls that thread the lit ring are marked in the ring's own color.
+        + ringShots.filter((p, i) => ringShots[i - 1] !== p - 1).map(from => { let to = from; while (ringShots.includes(to + 1))
+            to++; return `<rect class="band-ring" x="${strip - cell * .05}" y="${at(from - .5)}" width="${cell * .22}" height="${Math.max(2, at(to + .5) - at(from - .5))}" rx="2"/>`; }).join('');
+    const ring = ringAt(room, shownShot), target = ring && round.outcome === 'playing' ? `<circle class="ring" cx="${px(ring.x)}" cy="${py(ring.y)}" r="${cell * .27}"/><circle class="ring-core" cx="${px(ring.x)}" cy="${py(ring.y)}" r="${cell * .07}"/>` : '';
     const rails = el('field-rails');
     rails.setAttribute('viewBox', `0 0 ${arena.width} ${arena.height}`);
-    rails.innerHTML = `<path class="rail-shadow" d="M ${x + .24 * cell} ${y - 2.8 * cell} L ${x + .24 * cell} ${y - .18 * cell} M ${x + 6.76 * cell} ${y - 2.8 * cell} L ${x + 6.76 * cell} ${y - .18 * cell} M ${x + .6 * cell} ${y - 3.4 * cell} L ${x + 6.4 * cell} ${y - 3.4 * cell}"/><path class="rail" d="M ${x + .24 * cell} ${y - 2.8 * cell} L ${x + .24 * cell} ${y - .18 * cell} M ${x + 6.76 * cell} ${y - 2.8 * cell} L ${x + 6.76 * cell} ${y - .18 * cell} M ${x + .6 * cell} ${y - 3.4 * cell} L ${x + 6.4 * cell} ${y - 3.4 * cell}"/>`;
-    const trace = el('shot-trace');
-    trace.setAttribute('viewBox', `0 0 ${arena.width} ${arena.height}`);
-    trace.innerHTML = lastFlight && phase !== 'flight' ? `<path d="${lastFlight.path.map((p, i) => `${i ? 'L' : 'M'} ${x + p.x * cell} ${y + p.y * cell}`).join(' ')}"/>` : '';
-    el('bumpers').innerHTML = room.bumpers.map((b, i) => `<div class="bumper bumper-${i}" style="left:${x + (b.x - b.r) * cell}px;top:${y + (b.y - b.r) * cell}px;width:${b.r * 2 * cell}px;height:${b.r * 2 * cell}px"><span>${i ? '✦' : '✧'}</span></div>`).join('');
+    rails.innerHTML = `<path class="lane-well" d="${well}"/><path class="rail-shadow" d="${shell}"/><path class="rail" d="${shell}"/>${target}<path class="gate" d="M ${point(inner, gate)} L ${point(inner - .32, LANE.top - .2)}"/>${gauge}<path class="gauge-mark" d="M ${point(outer - .03, mark)} l ${-.24 * cell} ${-.13 * cell} v ${.26 * cell} Z"/><path class="spring" d="${spring}"/><path class="rod" d="M ${point(LANE.x, cap)} V ${knob}"/><path class="plunger-cap" d="M ${point(LANE.x - .4, cap)} H ${px(LANE.x + .4)}"/><circle class="knob" cx="${px(LANE.x)}" cy="${knob}" r="${grip}"/><circle class="knob-shine" cx="${px(LANE.x) - grip * .3}" cy="${knob - grip * .3}" r="${grip * .28}"/>`;
+    // The grab zone covers the lane from the dot to the knob; the dot rides the cap.
+    const launcher = el('launcher'), width = Math.max(cell * 1.3, 48), zoneTop = LANE.rest - .6;
+    launcher.style.width = `${width}px`;
+    launcher.style.left = `${px(LANE.x) - width / 2}px`;
+    launcher.style.top = `${py(zoneTop)}px`;
+    launcher.style.height = `${knobRest + grip + 6 - py(zoneTop)}px`;
+    el('tray').style.minHeight = `${LANE.travel * cell + grip * 1.7 - 12}px`;
+    const dot = launcher.firstElementChild;
+    if (dot) {
+        dot.style.width = dot.style.height = `${cell}px`;
+        dot.style.left = `${(width - cell) / 2}px`;
+        dot.style.top = `${(LANE.rest - .5 - zoneTop) * cell}px`;
+        dot.style.transform = `translateY(${pulled * cell}px)`;
+    }
+    el('bumpers').innerHTML = bumpersAt(room, shownShot).map((b, i) => `<div class="bumper bumper-${i}" style="left:${px(b.x - b.r)}px;top:${py(b.y - b.r)}px;width:${b.r * 2 * cell}px;height:${b.r * 2 * cell}px"><span>${i % 2 ? '✦' : '✧'}</span></div>`).join('');
 }
-async function flight(color, shot, token) {
-    const box = el('board').getBoundingClientRect(), size = box.width / 7, node = document.createElement('div');
+async function flight(color, shot, token, ring) {
+    const board = el('board'), box = board.getBoundingClientRect(), size = box.width / 7, node = document.createElement('div');
     node.className = 'flying';
     node.style.width = `${size}px`;
     node.style.height = `${size}px`;
@@ -241,18 +308,35 @@ async function flight(color, shot, token) {
     const duration = reduced.matches ? 40 : Math.max(380, shot.impact.t * 650), animation = node.animate(keys, { duration, easing: 'linear', fill: 'forwards' });
     animations.add(animation);
     const hits = shot.collisions.filter(hit => hit.target === 'bumper');
-    let cursor = 0, running = true, request = 0;
+    let cursor = 0, seek = 0, rung = false, running = true, request = 0;
+    board.classList.add('watching');
+    const play = (target, frames, ms) => { const effect = target.animate(frames, { duration: ms }); animations.add(effect); void effect.finished.catch(() => { }).finally(() => animations.delete(effect)); };
     const impact = () => {
         const time = Number(animation.currentTime ?? 0) / duration * shot.impact.t;
+        // The cast leans toward the dot as it flies.
+        while (seek < shot.path.length - 1 && shot.path[seek + 1].t <= time)
+            seek++;
+        board.style.setProperty('--ball', shot.path[seek].x.toFixed(2));
+        if (ring && !rung && ring.t <= time && token === epoch) {
+            rung = true;
+            audio.effect('ring');
+            buzz(14);
+            shownScore += RING_BONUS;
+            el('score').textContent = String(shownScore);
+            document.querySelector('#field-rails .ring')?.classList.add('hit');
+            say(`Through the ring! +${RING_BONUS}`);
+        }
         while (cursor < hits.length && hits[cursor].t <= time && token === epoch) {
             const hit = hits[cursor++], bumper = el('bumpers').children[hit.bumper];
             audio.effect('rebound');
+            buzz(18);
+            // A struck bumper kicks, and the cabinet takes the knock.
             if (bumper) {
                 bumper.dataset.hit = String(hit.t);
-                const pulse = bumper.animate(reduced.matches ? [{ filter: 'brightness(1.35)' }, { filter: 'none' }] : [{ filter: 'brightness(1.35)', transform: 'scale(1.12)' }, { filter: 'none', transform: 'none' }], { duration: reduced.matches ? 80 : 220 });
-                animations.add(pulse);
-                void pulse.finished.catch(() => { }).finally(() => animations.delete(pulse));
+                play(bumper, reduced.matches ? [{ filter: 'brightness(1.35)' }, { filter: 'none' }] : [{ filter: 'brightness(1.5)', transform: 'scale(1.3)' }, { filter: 'brightness(1.1)', transform: 'scale(.94)' }, { filter: 'none', transform: 'none' }], reduced.matches ? 80 : 260);
             }
+            if (!reduced.matches)
+                play(el('arena'), [{ transform: 'none' }, { transform: 'translate(2px,-1px)' }, { transform: 'translate(-2px,1px)' }, { transform: 'none' }], 150);
         }
         if (running && token === epoch)
             request = requestAnimationFrame(impact);
@@ -270,53 +354,76 @@ async function flight(color, shot, token) {
         animations.delete(animation);
         flights.delete(node);
         node.remove();
+        board.classList.remove('watching');
+        board.style.removeProperty('--ball');
     }
     return token === epoch;
 }
-async function launch(source = 'human') {
-    if (!started || phase !== 'ready' || round.outcome !== 'playing')
+async function launch(source = 'pull') {
+    if (phase !== 'ready' || round.outcome !== 'playing')
         return false;
+    if (!started)
+        start();
     const result = fireShot(round, room, aim);
     if (!result)
         return false;
-    const { shot, turn, state: next } = result, color = room.queue[round.shots];
+    const { shot, turn, state: next, ring } = result, color = queuedPiece(room, round.shots), token = epoch, power = Math.round(aim.power), bumped = shot.collisions.some(hit => hit.target === 'bumper');
+    // A tool launch winds the plunger back first, as a pull would.
+    if (source === 'tool') {
+        phase = 'winding';
+        charge = aim.power;
+        render();
+        if (!await delay(140, token))
+            return false;
+    }
     if (source === 'tool')
         assisted = true;
     shotRecord.push({ ...aim });
-    const token = epoch;
+    shotLog.push(!turn ? '✕' : bumped ? '✦' : ring ? '◎' : '●');
     lastFlight = shot;
     phase = 'flight';
+    charge = 0;
+    held = false;
     round = next;
     say(`${NAMES[color]} is on the way…`);
     audio.effect('launch');
+    buzz(10);
     render();
-    if (!await flight(color, shot, token))
+    if (!await flight(color, shot, token, ring))
         return false;
     phase = 'resolving';
     if (turn) {
         audio.effect('land');
-        for (const frame of turn.frames) {
+        // The clear that wins the room gets a longer beat of its own.
+        const finale = next.outcome === 'won' ? turn.frames.map(f => f.kind).lastIndexOf('clear') : -1;
+        for (const [index, frame] of turn.frames.entries()) {
             if (token !== epoch)
                 return false;
+            const last = index === finale;
             if (frame.kind === 'clear') {
-                audio.effect('cascade', frame.wave);
-                say(`${frame.cells.length} connected · cascade ×${frame.wave}`);
-                el('score-pop').textContent = `+${frame.cells.length * 10 * frame.wave}`;
+                const count = frame.cells.length + frame.unlocked.length;
+                audio.effect(last ? 'finale' : 'cascade', frame.wave);
+                buzz(last ? [30, 40, 30, 40, 60] : 12 + 6 * frame.wave);
+                say(frame.unlocked.length && !frame.cells.length ? 'Unlocked! Match them once more to clear them.' : `${count} connected · cascade ×${frame.wave}`);
+                el('score-pop').textContent = `+${count * 10 * frame.wave}`;
                 el('score-pop').hidden = false;
+                el('arena').classList.toggle('finale', last);
             }
             else if (frame.kind === 'refill')
                 say('A few friends join the board…');
             render(frame);
-            if (!await delay(frame.kind === 'placed' ? 130 : frame.kind === 'clear' ? 380 : frame.kind === 'gravity' ? 220 : 260, token))
+            if (!await delay(frame.kind === 'placed' ? 130 : frame.kind === 'clear' ? (last ? 900 : 380) : frame.kind === 'gravity' ? 220 : 260, token))
                 return false;
             el('score-pop').hidden = true;
         }
     }
     else {
-        say(shot.reason === 'full' ? 'That stack is full. Shot spent.' : shot.impact.x < 0 ? 'Miss! Sailed past the left rail. Ease the pull or change your angle.' : shot.impact.x > 7 ? 'Miss! Sailed past the right rail. Ease the pull or change your angle.' : 'Miss! Try a gentler pull or a different angle.');
+        say(shot.reason === 'full' ? 'That stack is full. Shot spent.' : 'That one never settled. Shot spent.');
         if (!await delay(450, token))
             return false;
     }
+    el('arena').classList.remove('finale');
+    shownShot = round.shots;
     visible = cloneBoard(round.board);
     shownScore = round.score;
     shownCollected = { ...round.collected };
@@ -326,27 +433,72 @@ async function launch(source = 'human') {
     if (phase === 'end')
         showEnd();
     else if (turn)
-        say(turn.frames.some(f => f.kind === 'clear') ? 'Nice cascade. Find your next angle.' : `${shot.rebounds ? `${shot.rebounds} rebound${shot.rebounds === 1 ? '' : 's'} · ` : ''}Landed in column ${shot.column + 1}.`);
+        say(`${power}% · ${ring ? `ring +${RING_BONUS} · ` : ''}${shot.rebounds ? `${shot.rebounds} rebound${shot.rebounds === 1 ? '' : 's'} · ` : ''}${turn.frames.some(f => f.kind === 'clear') ? `Nice cascade from column ${shot.column + 1}.` : `Landed in column ${shot.column + 1}.`}`);
     announce();
     return true;
 }
-function announce() { el('accessible-status').textContent = `${room.name}. ${phase === 'end' ? (round.outcome === 'won' ? 'You did it!' : 'Try again.') : 'Ready.'} Score ${shownScore}. ${room.shots - round.shots} shots remaining. ${COLORS.filter(c => room.goals[c]).map(c => `${NAMES[c]} ${Math.max(0, room.goals[c] - shownCollected[c])} remaining`).join('. ')} Angle ${Math.round(aim.angle)} degrees. Power ${Math.round(aim.power)} percent.`; }
-function showEnd() { const won = round.outcome === 'won'; let saved = true; if (won) {
-    try {
-        saved = saveWin(localStorage, progress, room, round);
+function announce() { const run = Boolean(room.endless); el('accessible-status').textContent = `${room.name}. ${phase === 'end' ? (round.outcome === 'won' ? 'You did it!' : run ? 'Run over.' : 'Try again.') : 'Ready.'} Score ${shownScore}. ${run ? `${round.shots} shots taken.` : `${room.shots - round.shots} shots remaining.`} ${COLORS.filter(c => room.goals[c]).map(c => `${NAMES[c]} ${Math.max(0, room.goals[c] - shownCollected[c])} remaining`).join('. ')} Power ${Math.round(aim.power)} percent.`; }
+function showEnd() {
+    const won = round.outcome === 'won', run = Boolean(room.endless), date = dailyDate(room.id), before = lifetimeStars(progress), oldBest = progress.endless;
+    let saved = true;
+    if (won || run) {
+        try {
+            saved = saveWin(localStorage, progress, room, round);
+        }
+        catch {
+            saved = saveWin({ setItem() { throw Error('Storage unavailable'); } }, progress, room, round);
+        }
+        renderRooms();
+        renderWardrobe();
     }
-    catch {
-        saved = saveWin({ setItem() { throw Error('Storage unavailable'); } }, progress, room, round);
-    }
-    renderRooms();
-} audio.effect(won ? 'won' : 'lost'); const panel = el('end-panel'), next = ROOMS[ROOMS.indexOf(room) + 1]; panel.hidden = false; panel.innerHTML = `<div class="end-cast">${COLORS.map(c => dotling(c, 0, won)).join('')}</div><h2>${won ? 'You did it!' : 'One more round?'}</h2><p>${won ? 'Room goals collected.' : round.shots >= room.shots ? 'Out of shots. Try a different angle.' : 'The board is full. Give it another sling.'}</p>${won ? `<p class="win-stars" aria-label="${earnedStars(room, round)} stars">${'★'.repeat(earnedStars(room, round))}${'☆'.repeat(3 - earnedStars(room, round))}</p>` : ''}<p>Final score <strong>${round.score}</strong> · ${room.shots - round.shots} shots left</p>${won ? '<div id="win-ranking" class="win-ranking" role="status"></div>' : ''}${saved ? '' : '<p>Progress could not be saved in this browser.</p>'}<div class="end-actions">${won && next ? '<button id="next-room" class="primary">Next room</button>' : ''}<button id="play-again" class="primary">${won ? 'Play again' : 'Try again'}</button></div>`; bindButton('play-again', () => restart(true)); if (won && next)
-    bindButton('next-room', () => { room = next; restart(true); }); if (won)
-    rankWin(); el(won && next ? 'next-room' : 'play-again').focus(); }
+    const stars = earnedStars(room, round), record = run && round.score > oldBest, after = lifetimeStars(progress), gifts = [...HATS, ...CABINETS].filter(r => r.stars > before && r.stars <= after).map(r => r.name);
+    audio.effect(won || record ? 'won' : 'lost');
+    const panel = el('end-panel'), next = !run && !date ? ROOMS[ROOMS.indexOf(room) + 1] : undefined, share = run || (won && (stars === 3 || Boolean(date))), streak = date ? liveStreak(progress, date) : 0;
+    panel.hidden = false;
+    panel.innerHTML = `<div class="end-cast">${COLORS.map(c => dotling(c, 0, won || record)).join('')}</div><h2>${run ? (record ? 'New best run!' : 'Run over') : won ? 'You did it!' : 'One more round?'}</h2>`
+        + `<p>${run ? 'A stack reached the top.' : won ? (date ? `Daily room cleared · streak ${streak} ${streak === 1 ? 'day' : 'days'}` : 'Room goals collected.') : round.shots >= room.shots ? 'Out of shots. Try a different pull.' : 'The board is full. Give it another go.'}</p>`
+        + (won ? `<p class="win-stars" aria-label="${stars} stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p>` : '')
+        + `<p>Final score <strong>${round.score}</strong> · ${run ? `${round.shots} shots · best ${progress.endless}` : `${room.shots - round.shots} shots left`}</p>`
+        + (gifts.length ? `<p id="unlock-note" class="unlock">Unlocked: ${gifts.join(', ')}</p>` : '')
+        + (won || run ? '<div id="win-ranking" class="win-ranking" role="status"></div>' : '') + (saved ? '' : '<p>Progress could not be saved in this browser.</p>')
+        + (share ? '<div id="share-box" class="share-box" hidden></div>' : '')
+        + `<div class="end-actions">${won && next ? '<button id="next-room" class="primary">Next room</button>' : ''}<button id="play-again" class="primary">${run ? 'New run' : won ? 'Play again' : 'Try again'}</button>${share ? '<button id="share-result" class="quiet">Share</button>' : ''}</div>`;
+    bindButton('play-again', () => restart(true));
+    if (won && next)
+        bindButton('next-room', () => { room = lastRoom = next; restart(true); });
+    if (share)
+        bindButton('share-result', () => void shareRun(stars));
+    if (won || run)
+        rankWin();
+    el(won && next ? 'next-room' : 'play-again').focus();
+}
+async function shareRun(stars) {
+    const run = Boolean(room.endless), date = dailyDate(room.id), result = { title: date ? `${room.name} · ${date}` : room.name, detail: run ? `${round.shots} shots` : `${room.shots - round.shots} shots left`, stars, score: round.score, marks: run ? '' : shotLog.join('') };
+    // The card and text show at once; the device share sheet or the clipboard follows.
+    const link = location.protocol.startsWith('http') ? location.origin : '', token = epoch, box = document.getElementById('share-box');
+    if (!box)
+        return;
+    const picture = document.createElement('img'), note = document.createElement('p'), text = document.createElement('pre');
+    picture.alt = 'Result card';
+    picture.src = drawCard(result).toDataURL('image/png');
+    note.id = 'share-note';
+    note.textContent = 'Your result:';
+    text.id = 'share-text';
+    text.textContent = resultText(result, link);
+    box.replaceChildren(picture, note, text);
+    box.hidden = false;
+    const how = await shareResult(result, link);
+    if (token === epoch && note.isConnected)
+        note.textContent = how === 'shared' ? 'Shared.' : how === 'copied' ? 'Result copied. Paste it anywhere.' : 'Copy your result:';
+}
 function cancelDrag() { if (!drag)
-    return; const { id, previous } = drag; drag = null; aim = previous; if (phase === 'aiming')
+    return; const { id, previous } = drag; drag = null; aim = previous; charge = 0; held = false; if (phase === 'aiming')
     phase = 'ready'; if (el('launcher').hasPointerCapture(id))
-    el('launcher').releasePointerCapture(id); render(); say('Aim canceled. No shot used.'); }
+    el('launcher').releasePointerCapture(id); render(); say('Pull canceled. No shot used.'); }
 function restart(forcePlay = false) {
+    // Every endless run starts from a fresh board.
+    if (room.endless)
+        room = endlessRoom(newSeed());
     epoch++;
     for (const [id, resolve] of waits) {
         clearTimeout(id);
@@ -368,12 +520,18 @@ function restart(forcePlay = false) {
     shownCollected = { ...round.collected };
     shownScore = 0;
     wave = 1;
-    aim = { angle: 78, power: 45 };
+    aim = { power: 0 };
+    charge = 0;
+    held = false;
     lastFlight = null;
     phase = 'ready';
     assisted = false;
     shotRecord = [];
+    shotLog = [];
+    shownShot = 0;
+    bandKey = '';
     currentWin = null;
+    el('arena').classList.remove('finale');
     if (forcePlay)
         started = true;
     renderRooms();
@@ -381,14 +539,14 @@ function restart(forcePlay = false) {
     el('end-panel').hidden = true;
     el('end-panel').innerHTML = '';
     el('score-pop').hidden = true;
-    say('Pull down and back. Your aim matters.');
+    say('Pull the plunger back and let go.');
     render();
     announce();
     if (started)
         el('board').focus();
 }
 function start() { if (started)
-    return; started = true; void audio.start(); render(); el('board').focus(); say('Pull the dot down and back, then release.'); announce(); }
+    return; started = true; void audio.start(); render(); el('board').focus(); say('Pull the plunger back and let go.'); announce(); }
 // Captured slings can suppress the next compatibility click on touch browsers.
 // Commit button taps on pointerup and suppress only their duplicate touch click.
 function bindButton(id, action) {
@@ -403,10 +561,11 @@ function bindButton(id, action) {
     button.addEventListener('click', e => { const touchClick = !(e instanceof PointerEvent) || e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents; if (e.detail !== 0 && touchClick && performance.now() - lastTouch < 700)
         return; action(); });
 }
-bindButton('launch', () => { if (!started)
-    start();
-else
-    void launch(); });
+// Keyboard pulls hold the plunger back until Enter lets go or Escape eases it.
+function holdPull(value) { if (!interactive() || phase !== 'ready')
+    return; aim = { power: Math.max(0, Math.min(100, Math.round(value))) }; held = true; charge = aim.power; render(); announce(); say(`${aim.power}% power. Enter lets go.`); }
+function easePull() { if (!held)
+    return; held = false; charge = 0; render(); say('Pull eased. No shot used.'); }
 bindButton('restart', () => restart());
 bindButton('refresh-scores', () => void initializeScores());
 bindButton('remove-score', () => { void (async () => { const button = el('remove-score'); button.disabled = true; try {
@@ -433,51 +592,43 @@ el('launcher').addEventListener('pointerdown', e => {
     e.preventDefault();
     if (!started)
         start();
-    el('launcher').focus();
-    const box = el('launcher').getBoundingClientRect();
-    drag = { id: e.pointerId, anchorX: box.left + box.width / 2, anchorY: box.top + box.height / 2, distance: 0, dx: 0, dy: 0, previous: { ...aim } };
+    held = false;
+    drag = { id: e.pointerId, startY: e.clientY, dy: 0, previous: { ...aim } };
     phase = 'aiming';
     el('launcher').setPointerCapture(e.pointerId);
     render();
 });
+// Only the downward part of a pull counts; the first quarter cell is a deadzone.
+function pulling() { return drag !== null && drag.dy >= geometry().cell * .25; }
 function movePointer(e) { if (!drag || e.pointerId !== drag.id)
-    return; drag.dx = e.clientX - drag.anchorX; drag.dy = e.clientY - drag.anchorY; drag.distance = Math.hypot(drag.dx, drag.dy); aim = pullAim(drag.dx, drag.dy, el('board').getBoundingClientRect().width); render(); say(drag.distance < 12 ? 'Pull a little farther to sling.' : `${Math.round(aim.angle)}° · ${Math.round(aim.power)}% power. Release to launch.`); }
+    return; drag.dy = e.clientY - drag.startY; const live = pulling(); aim = live ? { power: pullPower(drag.dy, geometry().cell) } : { ...drag.previous }; charge = live ? aim.power : 0; render(); say(live ? `${aim.power}% power. Let go to launch.` : 'Pull a little farther back.'); }
 el('launcher').addEventListener('pointermove', movePointer);
 el('launcher').addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id)
-    return; movePointer(e); const { id, previous } = drag, commit = drag.distance >= 12; drag = null; phase = 'ready'; if (el('launcher').hasPointerCapture(id))
+    return; movePointer(e); const { id, previous } = drag, commit = pulling(); drag = null; phase = 'ready'; if (el('launcher').hasPointerCapture(id))
     el('launcher').releasePointerCapture(id); if (commit)
-    void launch();
+    void launch('pull');
 else {
     aim = previous;
+    charge = 0;
     render();
-    say('Aim canceled. No shot used.');
+    say('Pull canceled. No shot used.');
 } });
 el('launcher').addEventListener('pointercancel', cancelDrag);
 el('launcher').addEventListener('lostpointercapture', () => { if (drag)
     cancelDrag(); });
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && drag) {
-    e.preventDefault();
+window.addEventListener('keydown', e => { if (e.key !== 'Escape' || (!drag && !held))
+    return; e.preventDefault(); if (drag)
     cancelDrag();
-} });
-function gameKey(e) { if (!interactive() || phase !== 'ready' || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' '].includes(e.key))
-    return; e.preventDefault(); if (e.key.startsWith('Arrow')) {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
-        aim.angle = Math.max(15, Math.min(165, aim.angle + (e.key === 'ArrowLeft' ? 2 : -2)));
-    else
-        aim.power = Math.max(0, Math.min(100, aim.power + (e.key === 'ArrowUp' ? 3 : -3)));
-    render();
-    announce();
-}
+else
+    easePull(); });
+function gameKey(e) { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' '].includes(e.key) || !interactive() || phase !== 'ready')
+    return; e.preventDefault(); if (!started)
+    start(); if (e.key.startsWith('Arrow'))
+    holdPull(aim.power + { ArrowDown: 5, ArrowUp: -5, ArrowRight: 1, ArrowLeft: -1 }[e.key]);
 else
     void launch(); }
-for (const id of ['board', 'launcher', 'launch'])
+for (const id of ['board', 'launcher'])
     el(id).addEventListener('keydown', gameKey);
-for (const [id, key] of [['angle', 'angle'], ['strength', 'power']])
-    el(id).addEventListener('input', () => { if (phase === 'ready') {
-        aim[key] = Number(el(id).value);
-        render();
-        announce();
-    } });
 function syncMusicButton() { const on = audio.started && audio.music; el('sound-start').textContent = on ? '♫ Pause music' : '♫ Play music'; el('sound-start').setAttribute('aria-pressed', String(on)); }
 function audioButtons() { for (const [id, value] of [['music', audio.music], ['effects', audio.effects]]) {
     el(id).textContent = `${id === 'music' ? 'Music' : 'Effects'} ${value ? 'on' : 'off'}`;
@@ -498,7 +649,9 @@ window.addEventListener('resize', () => { if (drag)
 else
     drawField(); });
 new ResizeObserver(drawField).observe(el('board'));
+dress();
 renderRooms();
+renderWardrobe();
 render();
 void initializeScores();
 const context = document.modelContext;
@@ -509,10 +662,10 @@ if (context) {
         void Promise.resolve(context.registerTool(tool, { signal: lifecycle.signal })).catch(() => { });
     }
     catch { } };
-    register({ name: 'read_dotfall_round', description: 'Read the current Dotfall room, shot budget, board, aim, score, goals, flight, and actual audio playback state.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true }, execute: () => summary() });
-    register({ name: 'launch_dotfall_shot', description: 'Launch in the current room with angle and power through the visible controls’ physics. Requires Play and a ready round. Marks this round assisted and ineligible for ranking; never submits a score.', inputSchema: { type: 'object', properties: { angle: { type: 'number', minimum: 15, maximum: 165 }, power: { type: 'number', minimum: 0, maximum: 100 } }, required: ['angle', 'power'], additionalProperties: false }, annotations: { readOnlyHint: false }, async execute(input) { const a = input; if (!Number.isFinite(a?.angle) || !Number.isFinite(a?.power) || a.angle < 15 || a.angle > 165 || a.power < 0 || a.power > 100)
-            throw new Error('Use angle 15–165 degrees and power 0–100.'); if (!started || phase !== 'ready' || round.outcome !== 'playing')
-            throw new Error('Press Play and wait for a ready round.'); aim = { angle: a.angle, power: a.power }; render(); if (!await launch('tool'))
+    register({ name: 'read_dotfall_round', description: 'Read the current Dotfall room, shot budget, board, plunger power, score, goals, flight, and actual audio playback state.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true }, execute: () => summary() });
+    register({ name: 'launch_dotfall_shot', description: 'Launch in the current room at a plunger power through the visible controls’ physics. Requires a ready round. Marks this round assisted and ineligible for ranking; never submits a score.', inputSchema: { type: 'object', properties: { power: { type: 'number', minimum: 0, maximum: 100 } }, required: ['power'], additionalProperties: false }, annotations: { readOnlyHint: false }, async execute(input) { const a = input; if (!Number.isFinite(a?.power) || a.power < 0 || a.power > 100)
+            throw new Error('Use power 0–100.'); if (phase !== 'ready' || round.outcome !== 'playing')
+            throw new Error('Wait for a ready round.'); aim = { power: a.power }; held = false; render(); if (!await launch('tool'))
             throw new Error('Shot unavailable.'); return summary(); } });
     register({ name: 'restart_dotfall_round', description: 'Restart the current Dotfall room, restoring its board, goals, queue, leftovers, and score.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false }, execute: () => { restart(); return summary(); } });
 }

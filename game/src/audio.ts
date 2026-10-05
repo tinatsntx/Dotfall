@@ -117,10 +117,10 @@ export class GameAudio{
  setEffects(on:boolean){this.effects=on;if(on&&this.started)void this.start();}
  private updateGain(){if(this.context&&this.musicGain)this.musicGain.gain.setTargetAtTime(this.musicLevel(),this.context.currentTime,.025);if(!this.routed)this.track.volume=this.volume;}
  setVolume(volume:number){this.volume=volume;this.updateGain();}
- effect(kind:'launch'|'land'|'cascade'|'won'|'lost'|'rebound',wave=1){
+ effect(kind:'launch'|'land'|'cascade'|'won'|'lost'|'rebound'|'ring'|'finale',wave=1){
   if(!this.effects||!this.context||this.context.state!=='running'||document.hidden)return;
   const ctx=this.context,at=ctx.currentTime+.01,out=this.effectGain!;
-  const notes=kind==='cascade'?[72,76,79]:kind==='won'?[72,76,79,84]:kind==='lost'?[67,64,60]:kind==='launch'?[60,67]:kind==='rebound'?[79]:[55];
+  const notes=kind==='cascade'?[72,76,79]:kind==='ring'?[84,91]:kind==='finale'?[72,79,84,88,91]:kind==='won'?[72,76,79,84]:kind==='lost'?[67,64,60]:kind==='launch'?[60,67]:kind==='rebound'?[79]:[55];
   const scale=[72,74,76,79,81,84,86,88];
   this.musicGain?.gain.cancelScheduledValues(ctx.currentTime);this.musicGain?.gain.setTargetAtTime(this.musicLevel()*.45,ctx.currentTime,.025);this.musicGain?.gain.setTargetAtTime(this.musicLevel(),ctx.currentTime+.45,.15);
   notes.forEach((n,i)=>tone(ctx,out,kind==='cascade'?scale[Math.min(wave-1+i,7)]:n,at+i*(kind==='cascade'?.065:.09),kind==='land'||kind==='rebound'?.14:.4,kind==='rebound'?.12:kind==='land'?.2:.19,'sine',.008));

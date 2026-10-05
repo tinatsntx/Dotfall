@@ -1,22 +1,32 @@
 import { newRound } from './engine.js';
 import { fireShot, RULES_VERSION, validAim } from './gameplay.js';
-import { roomById } from './rooms.js';
-export function replayWin(value) {
+import { roomById, endlessRoom, validSeed } from './daily.js';
+// The room a record claims, or nothing if it is not shaped like a rankable run.
+export function recordRoom(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value))
         return null;
-    const data = value, room = roomById(data.roomId);
-    if (Object.keys(data).sort().join(',') !== 'assisted,roomId,rulesVersion,shots' || !room || data.rulesVersion !== RULES_VERSION || data.assisted !== false || !Array.isArray(data.shots) || !data.shots.length || data.shots.length > room.shots)
+    const data = value, endless = data.roomId === 'endless';
+    if (Object.keys(data).sort().join(',') !== (endless ? 'assisted,roomId,rulesVersion,seed,shots' : 'assisted,roomId,rulesVersion,shots'))
         return null;
+    const room = endless ? (validSeed(data.seed) ? endlessRoom(data.seed) : undefined) : roomById(data.roomId);
+    if (!room || data.rulesVersion !== RULES_VERSION || data.assisted !== false || !Array.isArray(data.shots) || !data.shots.length || data.shots.length > room.shots || !data.shots.every(validAim))
+        return null;
+    return room;
+}
+export function replayWin(value) {
+    const room = recordRoom(value);
+    if (!room)
+        return null;
+    const data = value;
     let state = newRound(room);
     for (const aim of data.shots) {
-        if (!validAim(aim))
-            return null;
         const fired = fireShot(state, room, aim);
         if (!fired)
             return null;
         state = fired.state;
     }
-    if (state.outcome !== 'won')
+    // A room must be won; an endless run must be over.
+    if (room.endless ? state.outcome === 'playing' : state.outcome !== 'won')
         return null;
-    return { room, state, record: { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: data.shots.map(a => ({ angle: a.angle, power: a.power })) } };
+    return { room, state, record: { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: data.shots.map(a => ({ power: a.power })), ...(room.endless ? { seed: room.endless.seed } : {}) } };
 }

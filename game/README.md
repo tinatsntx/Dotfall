@@ -1,10 +1,24 @@
 # DOTFALL
 
-Five deterministic slingshot puzzle rooms with a plush cast and the original **Little Orbit** soundtrack. Pull distance sets speed; angle, gravity, rails, bumpers, and the stacks determine the landing. Connect straight runs of four or more, clear the room's color goals, and earn stars. Bumper hits start a cascade at ×2; rail-only shots start at ×1. Physical misses and full-stack contact spend a shot.
+Seven deterministic pinball puzzle rooms, a new daily room every day, and an endless mode, with a plush cast and the original **Little Orbit** soundtrack. A spring plunger in a lane on the right is the only launcher: pull it back and let go. The farther the pull, the faster the dot leaves the arch over the lane and the farther left it travels before it drops. Connect straight runs of four or more, clear the room's color goals, and earn stars. Bumper hits start a cascade at ×2; rail-only shots start at ×1. Full-stack contact spends a shot.
 
-The original game is room 3, **The Rebound Room**, with its board, queue, leftovers, goals, budget, bumpers, and original rules/physics test fixtures preserved. There is no landing preview, randomness, power-up, or modifier system. A faint trace shows only the completed previous shot.
+A shot is one number, the pull, in whole percents. Gentle and medium pulls drop cleanly into one column each, in bands about ten to thirteen percent wide. Only the hardest pulls reach the bumpers (the last room adds one mid-field), where the windows are one or two percent wide: that is the risk taken for the ×2. A dot lands in the column it is over, and a taller neighboring stack acts as a wall, so the flight always ends in the cell where the dot rests.
 
-This October 2 update is **published** at [DOTFALL](https://dotfall.tinatsntx.chatgpt.site/), following the owner's subsequent “ship it” instruction. See [RELEASE.md](RELEASE.md) for exact release identifiers and live checks, and [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for implementation details and local proof. The owner reports that the side quest is already submitted; do not resubmit it.
+The original game is room 3, **The Rebound Room**, with its board, queue, leftovers, goals, budget, and original rules test fixtures preserved; the original eight-column route still scores exactly 580. The sling, its angle control, and the old flight physics are gone, so the original physics fixtures no longer apply. A gauge beside the plunger marks how far to pull for each column on the current board, with a gold ✦ zone for the pulls that reach the bumpers; it is recomputed whenever the stacks change. There is no trajectory trace, power slider, launch button, power-up, or modifier system. The only randomness is the seed of an endless run; everything after the seed is fixed. The cabinet shows the percent of the current or last pull, and the message line reports where each shot landed. Small dots under each column show the next piece waiting to join it.
+
+## Ways to play
+
+- **Rooms.** Seven authored rooms, each unlocked by winning the one before. Later rooms each add one idea: a mid-field bumper (5), locked dots that unlock on their first match and clear on their second (6), and a bumper that moves between shots (7).
+- **Daily.** One room per calendar day, the same for everyone on that date, with its own leaderboard and a streak for consecutive days. Each daily is built from a seed whose clean win was verified ahead of time; there are 90, and they repeat after that.
+- **Endless.** A fresh board every run. The queue and refills never run out, and the run ends when a stack reaches the top. It has its own leaderboard and a saved best.
+
+Every room except the first has a lit ring in the field. Sending the dot through its middle pays 25 points, and the ring moves after each shot. A pink mark on the plunger gauge shows the pulls that thread it.
+
+Lifetime stars, from rooms and dailies together, unlock hats for the cast and colors for the cabinet in the Wardrobe. A three-star win, any daily win, and any endless run offer a result card: a picture where the device can share one, and the same result as text everywhere.
+
+Impact feedback: the cast leans toward the dot in flight and hops when a line clears, bumpers kick and nudge the cabinet, the clear that wins a room gets a longer beat, cascade notes climb, and phones that support it vibrate on release, bumper hits, the ring, and clears. Reduced-motion settings turn the movement off, and the Effects toggle turns sound and vibration off together.
+
+The October 5 plunger redesign is **local and unpublished**. The owner reports that the side quest is already submitted; do not resubmit it. See [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for scope, proof, build details, and remaining live verification.
 
 ## Local play and checks
 
@@ -18,28 +32,30 @@ npm run dev
 
 Open the printed local URL, `http://127.0.0.1:4173/`. With the preview running, run `npm run test:browser` in another terminal. Windows tests use installed Chrome; otherwise install Playwright Chromium or set `DOTFALL_BROWSER` to a Chromium executable.
 
-`npm test` builds TypeScript and the Worker, then runs 35 tests. Browser checks cover desktop mouse, real phone touch, all five room wins, the original 580-point Rebound fixture using direct/rail shots, mobile goals, collision timing, trace retention, cancellation, 320px layout, 200% text, music, authentication return, score removal, assisted rounds, and recovery from network failures.
+`npm test` builds TypeScript and the Worker, then runs 51 tests. Browser checks cover desktop mouse pulls, real phone touch pulls, keyboard pulls, all five room wins, the original 580-point Rebound fixture using clean bumper-free pulls, mobile goals, collision timing, cancellation, the absence of trace lines and bottom launch controls, the plunger gauge, 320px layout, 200% text, music, authentication return, score removal, assisted rounds, and recovery from network failures.
 
 `npm run build` also creates `artifacts/Dotfall-review.html` with embedded code, music, and art. The standalone copy can play without a server; shared scores and real sign-in require the same-site Worker. Local browser tests serve the standalone file unchanged over HTTP.
 
 ## Storage and leaderboard
 
-Stars, local best scores, and unlocks stay in browser storage. The shared leaderboard uses Sites D1, logically bound as `DB` on the existing Site. The server accepts only bounded angle/power records and replays the shared physics and rules; it computes the score itself and saves only a complete unassisted win. One best row is kept per header-derived player email, room, and rules version.
+Stars, local best scores, and unlocks stay in browser storage. The shared leaderboard uses Sites D1, logically bound as `DB` on the existing Site. The server accepts only bounded power records and replays the shared physics and rules; it computes the score itself and saves only a complete unassisted win. One best row is kept per header-derived player email, room, and rules version. The rules version is now `4-arcade`; scores saved under earlier versions stay in the table but are not shown or ranked against. A daily room ranks under its own id (`daily-YYYY-MM-DD`) and is accepted only within a day of the server's date; an endless run sends its seed with its pulls and is saved once the replay shows the run is over.
 
 Email is never returned to the page. Public names are first name plus last initial, or `Signed-in player`. Each room shows its top 10, and a signed-in win shows rank. Signed-out play stays open; a win offers ChatGPT sign-in and survives the return via a temporary shot record. Remove my score removes that player's records in all rooms/versions. Site editors can read the database, including player emails.
 
 The three existing `document.modelContext` tools remain room-aware. A tool-fired shot marks the round assisted; no tool submits a score. No ChatGPT plugin or Apps SDK feature was added.
 
-The local preview uses synthetic sign-in and an ignored SQLite database. Production uses Sites' own sign-in routes and trusted identity headers. No separate backend or external database is needed. `npm run db:generate` maintains the checked Drizzle schema-only migrations. The existing Site now serves Worker output with D1 binding `DB` and migrated table `room_scores`, verified through Sites and the live leaderboard endpoint. A public request cannot spoof a signed-in identity. Real ChatGPT sign-in, score submission, and removal still need a signed-in production playthrough; the equivalent local flows pass.
+The local preview uses synthetic sign-in and an ignored SQLite database. Production uses Sites' own sign-in routes and trusted identity headers. No separate backend or external database is needed. `npm run db:generate` maintains the checked Drizzle schema-only migrations. The manifest preserves the same Site ID and prepares Worker/D1 output; live binding and authentication verification await authorized deployment.
 
 ## Source
 
 - `src/engine.ts`: pure straight-line matching, gravity, finite refills, outcomes, and immutable animation frames.
-- `src/rooms.ts` / `src/progress.ts`: five authored rooms and browser progress.
-- `src/physics.ts` / `src/gameplay.ts`: deterministic cell-coordinate trajectories, timed collisions, and common gameplay scoring.
-- `src/main.ts`: mouse/touch sling, keyboard and slider controls, cancellation, room picker, trace, goals, and ranking UI.
+- `src/rooms.ts` / `src/progress.ts`: seven authored rooms, bumper layouts and rings, and browser progress (stars, daily streak, endless best, wardrobe).
+- `src/daily.ts` / `src/daily-table.ts`: seeded daily and endless rooms, and the table of verified daily seeds written by `scripts/find-dailies.mjs` (`scripts/retune-dailies.mjs` re-sets three-star scores without searching again).
+- `src/share.ts`: the result card and share text.
+- `src/physics.ts` / `src/gameplay.ts`: the plunger lane, deterministic cell-coordinate flight, timed collisions, column landing, and common gameplay scoring.
+- `src/main.ts`: mouse/touch plunger pulls, keyboard pulls, cancellation, room picker, cabinet drawing, goals, and ranking UI.
 - `src/replay.ts` / `src/server.ts` / `src/database.ts`: replay verification, same-site Worker endpoints, and prepared D1 queries.
 - `db/schema.ts` / `drizzle/`: leaderboard schema and generated migrations.
 - `src/audio.ts`, `src/little-orbit.mp3`, `src/dotling.ts`, and `src/dotfall-plush-atlas.png`: the unchanged soundtrack/audio controls and original DOT-inspired plush cast.
 
-The historical review and video/submission documents remain as the earlier release record. The owner authorized this release with “ship it.” No further Side Quest submission was authorized or performed.
+The historical review and video/submission documents remain as the earlier release record. This request does not authorize another submission or any publishing.

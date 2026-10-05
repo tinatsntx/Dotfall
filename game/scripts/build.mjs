@@ -2,7 +2,7 @@ import {copyFile,mkdir,readFile,writeFile,cp} from 'node:fs/promises';
 import {build} from 'esbuild';
 await mkdir('dist',{recursive:true});
 for(const file of ['index.html','style.css','little-orbit.mp3','dotfall-plush-atlas.png','side-quest-entry.mp4']) await copyFile(`src/${file}`,`dist/${file}`);
-const clientModules=['engine','physics','rooms','progress','gameplay','leaderboard-client','dotling','audio','main'];
+const clientModules=['engine','physics','rooms','daily-table','daily','progress','gameplay','replay','leaderboard-client','dotling','share','audio','main'];
 const modules=await Promise.all(clientModules.map(f=>readFile(`dist/${f}.js`,'utf8')));
 const bundle=modules.map(s=>s.replace(/^import .*?;\s*$/gm,'').replace(/^export \{\};?\s*$/gm,'').replace(/^export /gm,'')).join('\n');
 let html=await readFile('dist/index.html','utf8');

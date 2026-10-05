@@ -1,6 +1,78 @@
-# DOTFALL local handoff — October 2, 2026
+# DOTFALL replay update — October 5, 2026 (second pass)
 
-**Publication addendum:** The owner subsequently said “ship it.” Version 5 is now published to the same public Site; [RELEASE.md](RELEASE.md) records the deployment and live D1 checks. The sections below preserve the original local implementation handoff and its verification boundary before that authorization. The no-resubmission instruction still applies.
+This section adds to the plunger redesign below and supersedes its room table, rules version, and test counts. Nothing was pushed, published, or deployed, and the live site was not opened or changed.
+
+## What was added
+
+1. **Daily room.** `dailyRoom(date)` builds one room per calendar date from a table of 90 seeds (`src/daily-table.ts`); the table repeats after 90 days. Boards start from four proven shapes that the seed recolors, mirrors, and tops up, with a fresh queue and refills. `scripts/find-dailies.mjs` keeps only seeds with a clean win (no bumper, no ring, column bands at least four percent wide) of four to ten shots, and records a second verified route for the three-star score. The date is the player's local date; the server accepts a daily record within one day of its own date. Each daily has its own leaderboard id. A streak counts consecutive local days with a win.
+2. **Endless mode.** A random seed per run fixes the board, the queue, and the refills. There are no goals; the run ends when any stack reaches the top, or after 300 shots. The record carries the seed and the server replays it; the score is saved only if the replay shows the run is over. The leaderboard's last column is shots survived.
+3. **Skill-shot ring.** Every room except the first has a lit ring that steps to a new place after each shot. A dot whose center passes within 0.1 cell of the ring's center earns 25 points, paid before it lands. The ring's pulls are marked in pink on the plunger gauge. Rings are placed clear of every bumper layout.
+4. **Two rooms.** The Locked Room has three locked dots, which unlock on their first match and clear on their second. The Shifting Room alternates between a corner bumper and a mid-field bumper, one layout per shot, and the gauge follows.
+5. **Rewards.** Lifetime stars (best per room plus best per daily) unlock three hats and two cabinet colors. Only earned rewards are ever applied, whatever storage says.
+6. **Share card.** A three-star win, any daily win, and any endless run offer a card (canvas PNG) and text. The card and text appear at once; the device share sheet is tried next, then the clipboard.
+7. **Feel.** Cast leans toward the dot and hops on clears; bumpers kick and nudge the cabinet; the winning clear holds for 0.9 seconds with its own chord; phones vibrate on release, bumper, ring, and clears. Reduced motion removes the movement; the Effects toggle removes sound and vibration.
+
+The rules version is `4-arcade`. The engine gained locked pieces (lowercase letters) and a seeded stream for endless rooms; its original tests are unchanged and pass.
+
+| Room | Goals | Shots | Bumpers | Idea | Two-star shots left | Three-star score |
+| --- | --- | ---: | ---: | --- | ---: | ---: |
+| The Drop Room | Pip 4, Bloop 4 | 10 | 0 | | 6 | 80 |
+| The Bank Room | Pip 5, Bloop 5, Sprig 5 | 12 | 1 | ring | 4 | 500 |
+| The Rebound Room | All four, 6 each | 16 | 2 | | 6 | 580 |
+| The Tight Room | All four, 6 each | 14 | 1 | | 4 | 700 |
+| The Pinball Room | All four, 6 each | 14 | 3 | mid-field bumper | 4 | 560 |
+| The Locked Room | All four, 6 each | 16 | 1 | locked dots | 3 | 800 |
+| The Shifting Room | All four, 6 each | 14 | 1, moving | moving bumper | 3 | 1100 |
+
+## Verification and limits
+
+- All 51 Node tests pass, including a replay of every daily seed's clean route and three-star route, endless replay acceptance and rejection, locked-dot rules, ring payment against the gauge, streak arithmetic, and reward thresholds.
+- All four browser checks pass against the local preview, including seven room wins, a daily win with streak and share text, a hat and cabinet color that persist, and an endless run whose score matches a replay of its seed.
+- Not verified on a real device: phone vibration and the native share sheet. Headless Chrome has no vibration, and the share sheet was only exercised through its clipboard and on-page fallbacks.
+- Sound was checked for errors, not judged by ear. The hats are simple drawn shapes over the existing plush art.
+- Endless runs are short. In simulation, random pulls last about 13 shots and a one-shot-lookahead player about 21 (range 16 to 39), scoring about 545.
+- Daily three-star scores sit 40% of the way from the verified clean win to the best verified route, so some need most of the 14 shots and several rings.
+- The sibling copy in `Dotfall/game` was not updated.
+
+---
+
+# DOTFALL plunger redesign — October 5, 2026
+
+This section supersedes the launcher, physics, trace, and room details in the October 2 handoff below. Everything else there (leaderboard, privacy, sign-in, storage, deployment limits) still holds. Nothing was pushed, published, or deployed, and the live site was not opened or changed.
+
+## What changed
+
+1. The top-left sling is replaced by a pinball plunger. A lane runs up the right side and over an arch; the dot leaves the arch moving left and falls. A shot is one number, the pull in whole percents (`{power}`), so the rules version is `3-plunger` and earlier leaderboard rows are no longer shown.
+2. The plunger is the only launcher. The player pulls the dot, the spring, or the knob below the cabinet and lets go; the plunger follows the pointer one to one after a quarter-cell deadzone, across three cells of travel. The power slider, the angle slider, and the Launch button are removed. Keyboard users pull with Down/Up (five percent) and Right/Left (one percent), let go with Enter or Space, and ease the pull with Escape. A tool launch winds the plunger back briefly before it fires.
+3. Trajectory trace lines are removed. The cabinet shows the percent of the current or last pull, a mark on the lane gauge holds the last pull, and the message line reports the power, rebounds, and landing column.
+4. A dot lands in the column it is over. A taller neighboring stack is a wall, so a dot that meets its side drops into the gap beside it, and the flight animation ends in the cell where the dot rests. Shots can no longer leave the field; a rally against the bumpers always ends because bumpers soften after the fourth hit.
+5. Bumpers sit where only the hardest pulls reach them. The Pinball Room adds one mid-field. Small dots under each column show the next leftover piece waiting to join it.
+6. The Drop Room and The Tight Room have new boards, so rooms 3, 4, and 5 no longer share a winning route. The Rebound Room keeps its board, queue, leftovers, goals, and budget.
+7. A gauge beside the plunger marks how far to pull for each column on the current board, and marks the pulls that reach the bumpers as a gold ✦ zone. It is drawn from the same physics as the shot (`pullBands`) and is recomputed when the stacks change. It is the only aiming aid: it names a column, not a cell, and shows nothing for bumper landings.
+8. The Tight Room has 14 shots instead of 12. In rooms 4 and 5 the three-star score is set so that a clean win plus one bumper cascade reaches it; a clean win alone earns two stars.
+9. The win panel covers the whole cabinet, the focus ring no longer appears after a mouse pull, and the layout tightens on short laptop screens so the full pull fits.
+
+| Room | Goals | Shots | Bumpers | Two-star shots left | Three-star score |
+| --- | --- | ---: | ---: | ---: | ---: |
+| The Drop Room | Pip 4, Bloop 4 | 10 | 0 | 6 | 80 |
+| The Bank Room | Pip 5, Bloop 5, Sprig 5 | 12 | 1 | 4 | 500 |
+| The Rebound Room | All four, 6 each | 16 | 2 | 6 | 580 |
+| The Tight Room | All four, 6 each | 14 | 1 | 4 | 700 |
+| The Pinball Room | All four, 6 each | 14 | 3 | 4 | 560 |
+
+Each room has a bumper-free winning route and a three-star route in `tests/room-routes.json`, both replayed by the unit tests.
+
+## Verification and limits
+
+- All 40 Node tests pass. The engine tests are unchanged. The physics, gameplay, and room tests were rewritten for the plunger; the original eight-column Rebound route still reaches 580 through real power input.
+- All four browser checks pass against the local preview: desktop mouse pulls, phone touch pulls, keyboard pulls, five room wins, sign-in return, rank and removal, tool-assisted exclusion, bumper flash timing, and network recovery. Reports contain no browser page errors.
+- Across the five starting boards, a one-percent change in pull moves a clean shot to another column about 8% of the time, and a bumper shot about half the time. Bumper shots are exact and repeatable at a given percent, but they are not forgiving.
+- A simulated player who knows the right column and pulls with about ±3% error wins rooms 1, 2, 3 and 5 in roughly 100%, 93%, 78% and 63% of games; at ±6% that falls to 90%, 40%, 50% and 10%. These are low estimates from a weak planner. In The Tight Room the same kind of player only won on the nine-shot line even with 14 shots, so recovery after a wrong landing there is still hard.
+- The sibling copy in `Dotfall/game` was not updated.
+
+---
+
+# DOTFALL local handoff — October 2, 2026
 
 The seven requested changes are implemented locally on `codex/five-rooms-local`, starting from GitHub commit `f1bb594`. No source was pushed, no Sites operation was run, and the live site was not fetched, opened, or changed. The owner reports that the side quest is already submitted. Do not resubmit it. The two Claude writeups were design references; the owner's request controls the scope.
 
