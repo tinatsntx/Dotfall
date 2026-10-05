@@ -1,3 +1,16 @@
+# DOTFALL sound and haptics update — October 5, 2026
+
+This follow-up implements richer gameplay sounds and independent vibration requested by the owner. It is published as version 8 on the same public DOTFALL Site. Earlier releases below remain historical; current publication proof is in RELEASE.md.
+
+- Fifteen original sound cues use tuned resonances, transient/noise layers, and pitch sweeps: spring detents, eased pull, launch, land, bumper, rail, ring, cascade, unlock, refill, winning clear, win, loss, miss, and overtime. No external sound service, downloads, or new dependencies are required. Bumper and rail sounds follow the same actual collision clock as visuals.
+- Music and effects have separate levels and toggles, with effects at 70% by default. Impacts/cascades duck music briefly. Muting effects or setting their level to zero silences them; finite voices disconnect, and restart or a hidden page cancels pending/tailing cues. The existing music track is unchanged.
+- Haptics have their own persisted on/off choice. Brief pull detents, launch/impact/land taps, cascade/ring patterns, and result patterns run independently of sound. Reduced motion defaults vibration off, with an explicit override. The UI handles a missing API, denied request, or exception as unavailable and keeps gameplay running. Browser acceptance does not prove physical vibration hardware. Current iPhone Safari cannot provide web vibration ([MDN compatibility](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate#browser_compatibility)); compatible Android browsers can. An API returning true is not a guarantee that hardware actually vibrated.
+- Rules remain `5-timed`; timing, room fixtures, auth, assisted handling, leaderboard, cloud data, schema, and migrations are unchanged.
+
+Verification: all 61 Node tests and six browser checks pass. The new effects check renders every cue and verifies finite, non-silent, unclipped output, captures real game audio with music off, checks volume/mute independence, cancellation, and haptic call/fallback behavior in phone emulation. Existing touch/desktop, 320px, 200%-text, soundtrack, room/mode, and account checks pass. Review artifacts include arcade-effects-preview.wav, arcade-effects-live.webm, and effects-browser-report.json. No human audition, real-device vibration measurement, or production authenticated score write is claimed. No live test scores or Side Quest resubmission.
+
+---
+
 # DOTFALL timer and member perks — October 5, 2026
 
 This update implements the owner-approved account perks and aiming-time targets. It is published as version 7 on the existing public DOTFALL Site; see RELEASE.md for exact IDs and read-only live checks. Earlier handoffs below are historical.

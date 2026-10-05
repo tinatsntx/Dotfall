@@ -1,3 +1,45 @@
+# DOTFALL sound and haptics release — October 5, 2026
+
+Richer gameplay effects and independent haptics are published as **version 8** on the existing public DOTFALL Site. Deployment succeeded at `2026-10-05T21:54:38.745299+00:00` (October 5, 4:54 p.m. America/Chicago).
+
+- Live URL: https://dotfall.tinatsntx.chatgpt.site/
+- Site: `appgprj_6abef61731048191bff427aa44a72887`
+- Saved version: **8**, `appgprj_6abef61731048191bff427aa44a72887~appgver_27d2f6525dec819188262017bc12008e`
+- Sites source commit: `ffafe7c5ef0dff367aa026f0bd2fa62cfc24c676`
+- Deployment: `appgdep_6ac41c96f8d481918d969b229e8b07b0`
+- Native deployment status: `succeeded`
+- Rules version remains `5-timed`
+- Archive SHA-256: `dd98b794a519fa31cf958ea8974215d2bb305acde232239004d369931e57706f`
+- GitHub export: `tinatsntx/Dotfall`, branch `main`, folder `game/`, including this sound/haptics implementation and release evidence.
+
+## Changes and local proof
+
+Fifteen original cues combine short noise/transient layers, pitch sweeps, and tuned resonances. Plunger pulls tick and launches twang; bumpers have metallic impacts, rails clack, dots pop on landing, rings/cascades chime, and results have dedicated cues. Music ducks during important effects. Music and effects have separate levels and mute controls. Scheduled voices have finite tails, disconnect on completion, and cancel on restart or hidden-page suspension. The soundtrack asset is unchanged.
+
+Haptics have an independent persisted toggle and brief pull detents, launch/impact/landing taps, cascade/ring patterns, and result patterns. They work with effects and music muted. Reduced motion defaults haptics off, with an explicit override. Missing, denied, or throwing vibration APIs show unavailable while gameplay continues. [Current browser compatibility](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate#browser_compatibility) excludes iPhone Safari; compatible Android browsers can provide vibration. API success does not prove physical hardware feedback.
+
+The current Site source was opened/restored from version 7 before editing. Its hosting manifest and all schema/migration files were preserved byte for byte. No D1 changes or gameplay/ranking rules changes were made. `npm ci` in the release checkout reported zero vulnerabilities, and **all 61 Node tests passed** before saving/deployment. All **six local browser checks passed** without page errors, including original touch/desktop gameplay, phone layouts, 320px and 200%-text, music controls/recovery, seven rooms/daily/endless, account progress/history, and the new sound/haptic checks. Source was pushed to the same Site repository before its matching archive was saved/deployed; public access was retained.
+
+The new browser check rendered every cue, verified finite non-silent output without clipping, captured actual touch-phone game audio with music off, tested independent mute/volume, cancellation, vibration preferences/failures, and collision-triggered bumper sounds. The captured effects-only output had RMS about 0.0283 and peak about 0.300. Review artifacts: [effects-browser-report.json](artifacts/effects-browser-report.json), [arcade-effects-preview.wav](artifacts/arcade-effects-preview.wav), and [arcade-effects-live.webm](artifacts/arcade-effects-live.webm). These are automated Chrome/emulated-phone tests; no human listening rating or physical-device haptic measurement is claimed.
+
+## Read-only live checks
+
+Completed at `2026-10-05T21:55:17.236Z`; full results in [sound-haptics-live-checks.json](artifacts/sound-haptics-live-checks.json).
+
+| Request | Result |
+| --- | --- |
+| `GET /` | **200**, includes Haptics, Effects volume, and Music volume controls. |
+| `GET /effects.js` | **200**, layered cue synthesis present. |
+| `GET /haptics.js` | **200**, independent saved vibration preference and feedback present. |
+| `GET /audio.js` | **200**, independent effects level and cancellation present. |
+| `GET /main.js` | **200**, event/impact sound and haptic hooks present. |
+| `GET /api/session` | **200**, signed-out state and unchanged `5-timed` rules. |
+| `GET /api/leaderboard?room=drop&version=5-timed` | **200**, valid public leaderboard response. |
+
+No test score was submitted to the live leaderboard. No Side Quest entry was submitted or resubmitted. Real production sign-in/account writes and physical phone feedback remain human acceptance checks.
+
+---
+
 # DOTFALL timer and member perks release — October 5, 2026
 
 The owner-approved timer and account perks are published as **version 7** on the existing public Site. Deployment succeeded at `2026-10-05T21:34:10.644012+00:00` (October 5, 4:34 p.m. America/Chicago).

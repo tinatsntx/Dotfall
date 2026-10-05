@@ -16,7 +16,9 @@ Every room except the first has a lit ring in the field. Sending the dot through
 
 Lifetime stars, from rooms and dailies together, unlock hats for the cast and colors for the cabinet in the Wardrobe. A three-star win, any daily win, and any endless run offer a result card: a picture where the device can share one, and the same result as text everywhere.
 
-Impact feedback: the cast leans toward the dot in flight and hops when a line clears, bumpers kick and nudge the cabinet, the clear that wins a room gets a longer beat, cascade notes climb, and phones that support it vibrate on release, bumper hits, the ring, and clears. Reduced-motion settings turn the movement off, and the Effects toggle turns sound and vibration off together.
+Sound and haptics: original layered effects give the plunger spring ticks and a launch twang, bumpers a metallic impact, landings a soft pop, rails a clack, rings and cascades rising chimes, and results a short fanfare or descending cue. Music ducks during key impacts. Music and effects each have their own volume and mute controls. Haptics are independent, with brief pull detents, impact taps, and result patterns on supported phones; the choice is saved on the device. Reduced motion defaults haptics off, with explicit opt-in. Missing or blocked vibration shows unavailable and never interrupts play. iPhone Safari does not support web vibration; physical devices and listening quality still need human acceptance.
+
+Impact feedback: the cast leans toward the dot in flight and hops when a line clears, bumpers kick and nudge the cabinet, the clear that wins a room gets a longer beat, cascade notes climb, and phones that support it vibrate on release, bumper hits, the ring, and clears. Reduced-motion settings turn the movement off. Effects and Haptics have separate toggles.
 
 The October 5 plunger redesign is published. This timer and account-perks update builds on it; see [RELEASE.md](RELEASE.md) for publication evidence. The owner reports that the side quest is already submitted; do not resubmit it. See [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for scope, proof, build details, and remaining live verification.
 
@@ -40,7 +42,7 @@ npm run dev
 
 Open the printed local URL, `http://127.0.0.1:4173/`. With the preview running, run `npm run test:browser` in another terminal. Windows tests use installed Chrome; otherwise install Playwright Chromium or set `DOTFALL_BROWSER` to a Chromium executable.
 
-`npm test` builds TypeScript and the Worker, then runs 61 tests. Browser checks cover desktop mouse pulls, real phone touch pulls, keyboard pulls, all seven room wins, the original 580-point Rebound fixture using clean bumper-free pulls, mobile goals, collision timing, cancellation, the absence of trace lines and bottom launch controls, the plunger gauge, 320px layout, 200% text, music, authentication return, score removal, assisted rounds, and recovery from network failures.
+`npm test` builds TypeScript and the Worker, then runs 61 tests. Six browser checks cover sound-effect waveform/output capture, independent mute/volume and haptic controls, unsupported-device fallback, desktop mouse pulls, real phone touch pulls, keyboard pulls, all seven room wins, the original 580-point Rebound fixture using clean bumper-free pulls, mobile goals, collision timing, cancellation, the absence of trace lines and bottom launch controls, the plunger gauge, 320px layout, 200% text, music, authentication return, score removal, assisted rounds, and recovery from network failures.
 
 `npm run build` also creates `artifacts/Dotfall-review.html` with embedded code, music, and art. The standalone copy can play without a server; shared scores and real sign-in require the same-site Worker. Local browser tests serve the standalone file unchanged over HTTP.
 
@@ -66,6 +68,7 @@ The local preview uses synthetic sign-in and an ignored SQLite database. Product
 - `src/timer.ts` / `src/clock-server.ts`: aiming clock, daily targets, and server timing verification.
 - `src/account.ts` / `src/account-ui.ts` / `src/account-server.ts`: account-scoped cloud progress, retry caches, cosmetics, and private replay-verified history.
 - `db/schema.ts` / `drizzle/`: same-Site leaderboard, saves, history, and clock schema with append-only migrations.
+- `src/effects.ts` / `src/haptics.ts`: layered original effects and independent, best-effort vibration.
 - `src/audio.ts`, `src/little-orbit.mp3`, `src/dotling.ts`, and `src/dotfall-plush-atlas.png`: the unchanged soundtrack/audio controls and original DOT-inspired plush cast.
 
 The historical review and video/submission documents remain as the earlier release record. Do not resubmit the Side Quest entry or submit test scores to the live leaderboard.

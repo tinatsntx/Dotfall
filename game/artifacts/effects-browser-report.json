@@ -1,0 +1,128 @@
+{
+  "result": "passed",
+  "checks": [
+    "15 distinct finite sound cues rendered without clipping, with reviewable WAV",
+    "Actual touch-phone game output recorded with music off; launch, land, cascade, finale and win audible; voices drain",
+    "Independent haptic launch/land/cascade/win calls on a simulated supported device",
+    "Effects mute does not mute haptics; haptics off cancels and prevents further pulses",
+    "Music and effect volume are independent, including zero-volume muting",
+    "Restart and hidden page cancel effects and vibration, with one audio context",
+    "Missing vibration API keeps play open; reduced motion defaults haptics off, explicit choice persists",
+    "Denied or throwing vibration hardware degrades to unavailable without interrupting the shot",
+    "Bumper sound dispatched from actual collision callback; tool-assisted play preserved"
+  ],
+  "rendered": [
+    {
+      "kind": "pull",
+      "peak": 0.05810442566871643,
+      "rms": 0.001258264347966843,
+      "tailSeconds": 0.039523809523809524,
+      "crossings": 47
+    },
+    {
+      "kind": "release",
+      "peak": 0.07718907296657562,
+      "rms": 0.003082347539997093,
+      "tailSeconds": 0.11607709750566893,
+      "crossings": 67
+    },
+    {
+      "kind": "launch",
+      "peak": 0.2265409529209137,
+      "rms": 0.0096805365499871,
+      "tailSeconds": 0.1818140589569161,
+      "crossings": 636
+    },
+    {
+      "kind": "land",
+      "peak": 0.18710047006607056,
+      "rms": 0.007414157706080935,
+      "tailSeconds": 0.10569160997732427,
+      "crossings": 51
+    },
+    {
+      "kind": "rebound",
+      "peak": 0.35727599263191223,
+      "rms": 0.013241210350472578,
+      "tailSeconds": 0.25133786848072565,
+      "crossings": 703
+    },
+    {
+      "kind": "rail",
+      "peak": 0.09294068068265915,
+      "rms": 0.0022329160951455504,
+      "tailSeconds": 0.056598639455782314,
+      "crossings": 69
+    },
+    {
+      "kind": "ring",
+      "peak": 0.17791755497455597,
+      "rms": 0.01415595782845425,
+      "tailSeconds": 0.35462585034013605,
+      "crossings": 1728
+    },
+    {
+      "kind": "cascade",
+      "peak": 0.23389866948127747,
+      "rms": 0.013964617433502295,
+      "tailSeconds": 0.31587301587301586,
+      "crossings": 676
+    },
+    {
+      "kind": "unlock",
+      "peak": 0.13743436336517334,
+      "rms": 0.009010605578889339,
+      "tailSeconds": 0.23251700680272108,
+      "crossings": 562
+    },
+    {
+      "kind": "refill",
+      "peak": 0.037590399384498596,
+      "rms": 0.0023196759307892406,
+      "tailSeconds": 0.11836734693877551,
+      "crossings": 112
+    },
+    {
+      "kind": "finale",
+      "peak": 0.2353885918855667,
+      "rms": 0.02107157071122324,
+      "tailSeconds": 0.5800226757369614,
+      "crossings": 1530
+    },
+    {
+      "kind": "won",
+      "peak": 0.1958557516336441,
+      "rms": 0.02735581440061329,
+      "tailSeconds": 0.9689115646258504,
+      "crossings": 3587
+    },
+    {
+      "kind": "lost",
+      "peak": 0.104840949177742,
+      "rms": 0.010766590689547408,
+      "tailSeconds": 0.504421768707483,
+      "crossings": 245
+    },
+    {
+      "kind": "miss",
+      "peak": 0.12900692224502563,
+      "rms": 0.005572414439197147,
+      "tailSeconds": 0.19104308390022676,
+      "crossings": 59
+    },
+    {
+      "kind": "overtime",
+      "peak": 0.10882482677698135,
+      "rms": 0.008165358033359143,
+      "tailSeconds": 0.3767120181405896,
+      "crossings": 347
+    }
+  ],
+  "capture": {
+    "rms": 0.028314547532893447,
+    "peak": 0.2995288372039795,
+    "duration": 6.6
+  },
+  "errors": [],
+  "limits": "Automated Chrome phone emulation and vibration-call instrumentation; no physical-device haptic measurement or human listening rating."
+}

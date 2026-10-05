@@ -10,6 +10,7 @@ import { AimClock, timeTarget, withinTime, formatTime } from './timer.js';
 import { dotling, wearHat, NAMES, HATS, CABINETS } from './dotling.js';
 import { shareResult, resultText, drawCard } from './share.js';
 import { GameAudio } from './audio.js';
+import { GameHaptics } from './haptics.js';
 const el = (id) => document.getElementById(id);
 let progress = emptyProgress();
 try {
@@ -25,7 +26,7 @@ let bands = [], ringShots = [], bandKey = '';
 let shownShot = 0, shotLog = [];
 const account = new AccountUI({ get: () => progress, set: p => { progress = p; }, changed: () => { dress(); renderRooms(); renderWardrobe(); render(); } });
 const aimClock = new AimClock();
-let clockStarted = false, roundClockId = null, clockOpening = null, clockFailed = false;
+let overtimeAnnounced = false, clockStarted = false, roundClockId = null, clockOpening = null, clockFailed = false;
 function beginClock(remote = true) {
     if (clockStarted || timeTarget(room) === null)
         return;
@@ -78,6 +79,11 @@ function drawTimer() {
     const target = timeTarget(room), elapsed = aimClock.elapsed(), timer = el('timer-left');
     timer.textContent = target === null ? 'Open' : elapsed > target ? 'Overtime' : formatTime(target - elapsed);
     timer.parentElement?.classList.toggle('expired', target !== null && elapsed > target);
+    if (!overtimeAnnounced && clockStarted && target !== null && elapsed > target && interactive()) {
+        overtimeAnnounced = true;
+        audio.effect('overtime');
+        buzz([12, 30, 12]);
+    }
     timer.setAttribute('aria-label', target === null ? 'Endless has no time limit' : `Aiming ${formatTime(elapsed)} of ${formatTime(target)}. ${clockStarted ? '' : 'Starts on your first pull.'}`);
 }
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
@@ -85,18 +91,15 @@ const mode = () => room.endless ? 'endless' : dailyDate(room.id) ? 'daily' : 'ro
 const earned = (reward) => (!reward.accountOnly || account.member) && lifetimeStars(progress) >= reward.stars;
 // Only rewards that have been earned are ever shown, whatever storage says.
 function dress() { const hat = HATS.find(h => h.id === progress.wear.hat), cabinet = CABINETS.find(c => c.id === progress.wear.cabinet); wearHat(hat && earned(hat) ? hat.id : 'none'); el('arena').dataset.theme = cabinet && earned(cabinet) ? cabinet.id : 'lavender'; }
-function buzz(pattern) { if (audio.effects && !reduced.matches)
-    try {
-        navigator.vibrate?.(pattern);
-    }
-    catch { } }
+function buzz(pattern) { haptics.pulse(pattern); }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const haptics = new GameHaptics(hapticControls, reduced);
 const waits = new Map(), animations = new Set(), flights = new Set();
 const audio = new GameAudio((message, needsGesture) => { el('audio-note').textContent = message; el('enable-audio').hidden = !needsGesture; const playing = audio.diagnostics().playing; el('equalizer').classList.toggle('playing', playing); syncMusicButton(); });
 function delay(ms, token) { return new Promise(resolve => { const id = setTimeout(() => { waits.delete(id); resolve(token === epoch); }, reduced.matches ? 40 : ms); waits.set(id, resolve); }); }
 function interactive() { return (phase === 'ready' || phase === 'aiming') && round.outcome === 'playing'; }
 function say(message) { el('message').textContent = message; }
-function summary() { return { timer: { elapsedMs: aimClock.elapsed(), targetMs: timeTarget(room), started: clockStarted }, room: { id: room.id, name: room.name, shotBudget: room.shots, goals: { ...room.goals }, seed: room.endless?.seed ?? null }, mode: mode(), ring: ringAt(room, shownShot), lifetimeStars: lifetimeStars(progress), streak: liveStreak(progress, localDate()), endlessBest: progress.endless, rulesVersion: RULES_VERSION, assisted, phase, started, aim: { ...aim }, shotsUsed: round.shots, shotsRemaining: room.shots - round.shots, score: shownScore, collected: { ...shownCollected }, outcome: round.outcome, board: visible.map(c => [...c]), reserveCursors: [...round.cursors], lastFlight: lastFlight ? { column: lastFlight.column === null ? null : lastFlight.column + 1, reason: lastFlight.reason, rebounds: lastFlight.rebounds, bumperHits: lastFlight.collisions.filter(c => c.target === 'bumper').length } : null, audio: audio.diagnostics() }; }
+function summary() { return { timer: { elapsedMs: aimClock.elapsed(), targetMs: timeTarget(room), started: clockStarted }, room: { id: room.id, name: room.name, shotBudget: room.shots, goals: { ...room.goals }, seed: room.endless?.seed ?? null }, mode: mode(), ring: ringAt(room, shownShot), lifetimeStars: lifetimeStars(progress), streak: liveStreak(progress, localDate()), endlessBest: progress.endless, rulesVersion: RULES_VERSION, assisted, phase, started, aim: { ...aim }, shotsUsed: round.shots, shotsRemaining: room.shots - round.shots, score: shownScore, collected: { ...shownCollected }, outcome: round.outcome, board: visible.map(c => [...c]), reserveCursors: [...round.cursors], lastFlight: lastFlight ? { column: lastFlight.column === null ? null : lastFlight.column + 1, reason: lastFlight.reason, rebounds: lastFlight.rebounds, bumperHits: lastFlight.collisions.filter(c => c.target === 'bumper').length } : null, audio: audio.diagnostics(), haptics: { enabled: haptics.enabled, available: haptics.available } }; }
 function showBoard(data) {
     const body = el('leaderboard-body');
     body.replaceChildren();
@@ -369,7 +372,7 @@ async function flight(color, shot, token, ring) {
     const keys = shot.path.filter((p, i) => i % 3 === 0 || times.has(p.t) || i === shot.path.length - 1).map(p => ({ transform: `translate(${box.left + (p.x - .5) * size}px,${box.top + (p.y - .5) * size}px) rotate(${p.t * 90}deg)`, offset: p.t / shot.impact.t }));
     const duration = reduced.matches ? 40 : Math.max(380, shot.impact.t * 650), animation = node.animate(keys, { duration, easing: 'linear', fill: 'forwards' });
     animations.add(animation);
-    const hits = shot.collisions.filter(hit => hit.target === 'bumper');
+    const hits = shot.collisions;
     let cursor = 0, seek = 0, rung = false, running = true, request = 0;
     board.classList.add('watching');
     const play = (target, frames, ms) => { const effect = target.animate(frames, { duration: ms }); animations.add(effect); void effect.finished.catch(() => { }).finally(() => animations.delete(effect)); };
@@ -389,8 +392,14 @@ async function flight(color, shot, token, ring) {
             say(`Through the ring! +${RING_BONUS}`);
         }
         while (cursor < hits.length && hits[cursor].t <= time && token === epoch) {
-            const hit = hits[cursor++], bumper = el('bumpers').children[hit.bumper];
-            audio.effect('rebound');
+            const hit = hits[cursor++];
+            if (hit.target !== 'bumper') {
+                audio.effect('rail');
+                buzz(5);
+                continue;
+            }
+            const bumper = el('bumpers').children[hit.bumper];
+            audio.effect('rebound', hit.bumper);
             buzz(18);
             // A struck bumper kicks, and the cabinet takes the knock.
             if (bumper) {
@@ -453,7 +462,8 @@ async function launch(source = 'pull') {
     held = false;
     round = next;
     say(`${NAMES[color]} is on the way…`);
-    audio.effect('launch');
+    audio.resetPull();
+    audio.effect('launch', power);
     buzz(10);
     render();
     if (!await flight(color, shot, token, ring))
@@ -461,6 +471,7 @@ async function launch(source = 'pull') {
     phase = 'resolving';
     if (turn) {
         audio.effect('land');
+        buzz(6);
         // The clear that wins the room gets a longer beat of its own.
         const finale = next.outcome === 'won' ? turn.frames.map(f => f.kind).lastIndexOf('clear') : -1;
         for (const [index, frame] of turn.frames.entries()) {
@@ -469,15 +480,17 @@ async function launch(source = 'pull') {
             const last = index === finale;
             if (frame.kind === 'clear') {
                 const count = frame.cells.length + frame.unlocked.length;
-                audio.effect(last ? 'finale' : 'cascade', frame.wave);
+                audio.effect(last ? 'finale' : frame.unlocked.length && !frame.cells.length ? 'unlock' : 'cascade', frame.wave);
                 buzz(last ? [30, 40, 30, 40, 60] : 12 + 6 * frame.wave);
                 say(frame.unlocked.length && !frame.cells.length ? 'Unlocked! Match them once more to clear them.' : `${count} connected · cascade ×${frame.wave}`);
                 el('score-pop').textContent = `+${count * 10 * frame.wave}`;
                 el('score-pop').hidden = false;
                 el('arena').classList.toggle('finale', last);
             }
-            else if (frame.kind === 'refill')
+            else if (frame.kind === 'refill') {
+                audio.effect('refill');
                 say('A few friends join the board…');
+            }
             render(frame);
             if (!await delay(frame.kind === 'placed' ? 130 : frame.kind === 'clear' ? (last ? 900 : 380) : frame.kind === 'gravity' ? 220 : 260, token))
                 return false;
@@ -485,6 +498,8 @@ async function launch(source = 'pull') {
         }
     }
     else {
+        audio.effect('miss');
+        buzz([18, 30, 10]);
         say(shot.reason === 'full' ? 'That stack is full. Shot spent.' : 'That one never settled. Shot spent.');
         if (!await delay(450, token))
             return false;
@@ -527,6 +542,7 @@ function showEnd() {
     }
     const stars = Math.min(earnedStars(room, round), withinTime(room, aimClock.elapsed()) ? 3 : 2), record = run && round.score > oldBest, after = lifetimeStars(progress), gifts = [...HATS, ...CABINETS].filter(r => r.stars > before && r.stars <= after).map(r => r.name);
     audio.effect(won || record ? 'won' : 'lost');
+    buzz(won || record ? [25, 35, 25, 35, 50] : [20, 40, 12]);
     const panel = el('end-panel'), next = !run && !date ? ROOMS[ROOMS.indexOf(room) + 1] : undefined, share = run || (won && (stars === 3 || Boolean(date))), streak = date ? liveStreak(progress, date) : 0;
     panel.hidden = false;
     panel.innerHTML = `<div class="end-cast">${COLORS.map(c => dotling(c, 0, won || record)).join('')}</div><h2>${run ? (record ? 'New best run!' : 'Run over') : won ? 'You did it!' : 'One more round?'}</h2>`
@@ -569,7 +585,7 @@ async function shareRun(stars) {
         note.textContent = how === 'shared' ? 'Shared.' : how === 'copied' ? 'Result copied. Paste it anywhere.' : 'Copy your result:';
 }
 function cancelDrag() { if (!drag)
-    return; const { id, previous } = drag; drag = null; aim = previous; charge = 0; held = false; if (phase === 'aiming')
+    return; audio.resetPull(); audio.effect('release'); haptics.cancel(); const { id, previous } = drag; drag = null; aim = previous; charge = 0; held = false; if (phase === 'aiming')
     phase = 'ready'; if (el('launcher').hasPointerCapture(id))
     el('launcher').releasePointerCapture(id); render(); say('Pull canceled. No shot used.'); }
 function restart(forcePlay = false) {
@@ -577,6 +593,9 @@ function restart(forcePlay = false) {
     if (room.endless)
         room = endlessRoom(newSeed());
     epoch++;
+    audio.cancelEffects();
+    haptics.cancel();
+    overtimeAnnounced = false;
     aimClock.reset();
     clockStarted = false;
     roundClockId = null;
@@ -645,9 +664,10 @@ function bindButton(id, action) {
 }
 // Keyboard pulls hold the plunger back until Enter lets go or Escape eases it.
 function holdPull(value) { if (!interactive() || phase !== 'ready')
-    return; aim = { power: Math.max(0, Math.min(100, Math.round(value))) }; beginClock(); held = true; charge = aim.power; render(); announce(); say(`${aim.power}% power. Enter lets go.`); }
+    return; aim = { power: Math.max(0, Math.min(100, Math.round(value))) }; beginClock(); held = true; charge = aim.power; if (audio.pull(charge))
+    buzz(4); render(); announce(); say(`${aim.power}% power. Enter lets go.`); }
 function easePull() { if (!held)
-    return; held = false; charge = 0; render(); say('Pull eased. No shot used.'); }
+    return; audio.resetPull(); audio.effect('release'); haptics.cancel(); held = false; charge = 0; render(); say('Pull eased. No shot used.'); }
 bindButton('restart', () => restart());
 bindButton('sync-progress', () => void initializeScores());
 bindButton('import-progress', () => account.importGuest());
@@ -678,6 +698,7 @@ el('launcher').addEventListener('pointerdown', e => {
     if (!started)
         start();
     beginClock();
+    audio.resetPull();
     held = false;
     drag = { id: e.pointerId, startY: e.clientY, dy: 0, previous: { ...aim } };
     phase = 'aiming';
@@ -687,13 +708,16 @@ el('launcher').addEventListener('pointerdown', e => {
 // Only the downward part of a pull counts; the first quarter cell is a deadzone.
 function pulling() { return drag !== null && drag.dy >= geometry().cell * .25; }
 function movePointer(e) { if (!drag || e.pointerId !== drag.id)
-    return; drag.dy = e.clientY - drag.startY; const live = pulling(); aim = live ? { power: pullPower(drag.dy, geometry().cell) } : { ...drag.previous }; charge = live ? aim.power : 0; render(); say(live ? `${aim.power}% power. Let go to launch.` : 'Pull a little farther back.'); }
+    return; drag.dy = e.clientY - drag.startY; const live = pulling(); aim = live ? { power: pullPower(drag.dy, geometry().cell) } : { ...drag.previous }; charge = live ? aim.power : 0; if (audio.pull(charge))
+    buzz(4); render(); say(live ? `${aim.power}% power. Let go to launch.` : 'Pull a little farther back.'); }
 el('launcher').addEventListener('pointermove', movePointer);
 el('launcher').addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id)
     return; movePointer(e); const { id, previous } = drag, commit = pulling(); drag = null; phase = 'ready'; if (el('launcher').hasPointerCapture(id))
     el('launcher').releasePointerCapture(id); if (commit)
     void launch('pull');
 else {
+    audio.resetPull();
+    audio.effect('release');
     aim = previous;
     charge = 0;
     render();
@@ -716,6 +740,9 @@ else
 for (const id of ['board', 'launcher'])
     el(id).addEventListener('keydown', gameKey);
 function syncMusicButton() { const on = audio.started && audio.music; el('sound-start').textContent = on ? '♫ Pause music' : '♫ Play music'; el('sound-start').setAttribute('aria-pressed', String(on)); }
+function hapticControls() { const button = el('haptics'); button.disabled = !haptics.available; button.textContent = haptics.available ? `Haptics ${haptics.enabled ? 'on' : 'off'}` : 'Haptics unavailable'; button.setAttribute('aria-pressed', String(haptics.available && haptics.enabled)); el('haptics-note').textContent = haptics.available ? 'Short taps on supported phones. Independent of sound.' : 'Vibration is not available in this browser.'; }
+bindButton('haptics', () => haptics.toggle());
+hapticControls();
 function audioButtons() { for (const [id, value] of [['music', audio.music], ['effects', audio.effects]]) {
     el(id).textContent = `${id === 'music' ? 'Music' : 'Effects'} ${value ? 'on' : 'off'}`;
     el(id).setAttribute('aria-pressed', String(value));
@@ -729,6 +756,7 @@ bindButton('sound-start', () => { if (!audio.started) {
 else
     audio.setMusic(!audio.music); audioButtons(); });
 bindButton('enable-audio', () => void audio.start());
+el('effects-volume').addEventListener('input', () => { const value = Number(el('effects-volume').value); audio.setEffectsVolume(value / 100); el('effects-volume-label').textContent = `${value}%`; });
 el('volume').addEventListener('input', () => { const value = Number(el('volume').value); audio.setVolume(value / 100); el('volume-label').textContent = `${value}%`; });
 window.addEventListener('resize', () => { if (drag)
     cancelDrag();

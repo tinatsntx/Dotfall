@@ -11,6 +11,7 @@ import type {WinRecord} from './replay.js';
 import {dotling,wearHat,NAMES,HATS,CABINETS,type Reward} from './dotling.js';
 import {shareResult,resultText,drawCard,type Result} from './share.js';
 import {GameAudio} from './audio.js';
+import {GameHaptics} from './haptics.js';
 const el=(id:string)=>document.getElementById(id)!;
 type Phase='ready'|'aiming'|'winding'|'flight'|'resolving'|'end';
 let progress:Progress=emptyProgress();try{progress=readProgress(localStorage);}catch{}
@@ -22,7 +23,7 @@ let bands:PullBand[]=[],ringShots:number[]=[],bandKey='';
 // The shot whose bumpers, ring and gauge are on screen; it trails round.shots while a dot is in flight.
 let shownShot=0,shotLog:string[]=[];
 const account=new AccountUI({get:()=>progress,set:p=>{progress=p;},changed:()=>{dress();renderRooms();renderWardrobe();render();}});
-const aimClock=new AimClock();let clockStarted=false,roundClockId:string|null=null,clockOpening:Promise<void>|null=null,clockFailed=false;
+const aimClock=new AimClock();let overtimeAnnounced=false,clockStarted=false,roundClockId:string|null=null,clockOpening:Promise<void>|null=null,clockFailed=false;
 function beginClock(remote=true){
  if(clockStarted||timeTarget(room)===null)return;clockStarted=true;aimClock.start();
  if(!remote)return;
@@ -43,6 +44,7 @@ function drawTimer(){
  const target=timeTarget(room),elapsed=aimClock.elapsed(),timer=el('timer-left');
  timer.textContent=target===null?'Open':elapsed>target?'Overtime':formatTime(target-elapsed);
  timer.parentElement?.classList.toggle('expired',target!==null&&elapsed>target);
+ if(!overtimeAnnounced&&clockStarted&&target!==null&&elapsed>target&&interactive()){overtimeAnnounced=true;audio.effect('overtime');buzz([12,30,12]);}
  timer.setAttribute('aria-label',target===null?'Endless has no time limit':`Aiming ${formatTime(elapsed)} of ${formatTime(target)}. ${clockStarted?'':'Starts on your first pull.'}`);
 }
 const newSeed=()=>Math.floor(Math.random()*2**31);
@@ -50,14 +52,15 @@ const mode=()=>room.endless?'endless':dailyDate(room.id)?'daily':'rooms';
 const earned=(reward:Reward)=>(!reward.accountOnly||account.member)&&lifetimeStars(progress)>=reward.stars;
 // Only rewards that have been earned are ever shown, whatever storage says.
 function dress(){const hat=HATS.find(h=>h.id===progress.wear.hat),cabinet=CABINETS.find(c=>c.id===progress.wear.cabinet);wearHat(hat&&earned(hat)?hat.id:'none');el('arena').dataset.theme=cabinet&&earned(cabinet)?cabinet.id:'lavender';}
-function buzz(pattern:number|number[]){if(audio.effects&&!reduced.matches)try{navigator.vibrate?.(pattern);}catch{}}
+function buzz(pattern:number|number[]){haptics.pulse(pattern);}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const haptics=new GameHaptics(hapticControls,reduced);
 const waits=new Map<ReturnType<typeof setTimeout>,(ok:boolean)=>void>(),animations=new Set<Animation>(),flights=new Set<HTMLElement>();
 const audio=new GameAudio((message,needsGesture)=>{el('audio-note').textContent=message;el('enable-audio').hidden=!needsGesture;const playing=audio.diagnostics().playing;el('equalizer').classList.toggle('playing',playing);syncMusicButton();});
 function delay(ms:number,token:number){return new Promise<boolean>(resolve=>{const id=setTimeout(()=>{waits.delete(id);resolve(token===epoch);},reduced.matches?40:ms);waits.set(id,resolve);});}
 function interactive(){return (phase==='ready'||phase==='aiming')&&round.outcome==='playing';}
 function say(message:string){el('message').textContent=message;}
-function summary(){return{timer:{elapsedMs:aimClock.elapsed(),targetMs:timeTarget(room),started:clockStarted},room:{id:room.id,name:room.name,shotBudget:room.shots,goals:{...room.goals},seed:room.endless?.seed??null},mode:mode(),ring:ringAt(room,shownShot),lifetimeStars:lifetimeStars(progress),streak:liveStreak(progress,localDate()),endlessBest:progress.endless,rulesVersion:RULES_VERSION,assisted,phase,started,aim:{...aim},shotsUsed:round.shots,shotsRemaining:room.shots-round.shots,score:shownScore,collected:{...shownCollected},outcome:round.outcome,board:visible.map(c=>[...c]),reserveCursors:[...round.cursors],lastFlight:lastFlight?{column:lastFlight.column===null?null:lastFlight.column+1,reason:lastFlight.reason,rebounds:lastFlight.rebounds,bumperHits:lastFlight.collisions.filter(c=>c.target==='bumper').length}:null,audio:audio.diagnostics()};}
+function summary(){return{timer:{elapsedMs:aimClock.elapsed(),targetMs:timeTarget(room),started:clockStarted},room:{id:room.id,name:room.name,shotBudget:room.shots,goals:{...room.goals},seed:room.endless?.seed??null},mode:mode(),ring:ringAt(room,shownShot),lifetimeStars:lifetimeStars(progress),streak:liveStreak(progress,localDate()),endlessBest:progress.endless,rulesVersion:RULES_VERSION,assisted,phase,started,aim:{...aim},shotsUsed:round.shots,shotsRemaining:room.shots-round.shots,score:shownScore,collected:{...shownCollected},outcome:round.outcome,board:visible.map(c=>[...c]),reserveCursors:[...round.cursors],lastFlight:lastFlight?{column:lastFlight.column===null?null:lastFlight.column+1,reason:lastFlight.reason,rebounds:lastFlight.rebounds,bumperHits:lastFlight.collisions.filter(c=>c.target==='bumper').length}:null,audio:audio.diagnostics(),haptics:{enabled:haptics.enabled,available:haptics.available}};}
 function showBoard(data:BoardResponse){
  const body=el('leaderboard-body');body.replaceChildren();
  for(const entry of data.top){const tr=document.createElement('tr');for(const value of [entry.rank,entry.name,entry.score,entry.shotsLeft]){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}body.append(tr);}
@@ -173,14 +176,14 @@ async function flight(color:Color,shot:PhysicalShot,token:number,ring:FlightPoin
  const times=new Set(shot.collisions.map(hit=>hit.t));
  const keys=shot.path.filter((p,i)=>i%3===0||times.has(p.t)||i===shot.path.length-1).map(p=>({transform:`translate(${box.left+(p.x-.5)*size}px,${box.top+(p.y-.5)*size}px) rotate(${p.t*90}deg)`,offset:p.t/shot.impact.t}));
  const duration=reduced.matches?40:Math.max(380,shot.impact.t*650),animation=node.animate(keys,{duration,easing:'linear',fill:'forwards'});animations.add(animation);
- const hits=shot.collisions.filter(hit=>hit.target==='bumper');let cursor=0,seek=0,rung=false,running=true,request=0;
+ const hits=shot.collisions;let cursor=0,seek=0,rung=false,running=true,request=0;
  board.classList.add('watching');
  const play=(target:HTMLElement,frames:Keyframe[],ms:number)=>{const effect=target.animate(frames,{duration:ms});animations.add(effect);void effect.finished.catch(()=>{}).finally(()=>animations.delete(effect));};
  const impact=()=>{const time=Number(animation.currentTime??0)/duration*shot.impact.t;
   // The cast leans toward the dot as it flies.
   while(seek<shot.path.length-1&&shot.path[seek+1].t<=time)seek++;board.style.setProperty('--ball',shot.path[seek].x.toFixed(2));
   if(ring&&!rung&&ring.t<=time&&token===epoch){rung=true;audio.effect('ring');buzz(14);shownScore+=RING_BONUS;el('score').textContent=String(shownScore);document.querySelector('#field-rails .ring')?.classList.add('hit');say(`Through the ring! +${RING_BONUS}`);}
-  while(cursor<hits.length&&hits[cursor].t<=time&&token===epoch){const hit=hits[cursor++],bumper=el('bumpers').children[hit.bumper!] as HTMLElement|undefined;audio.effect('rebound');buzz(18);
+  while(cursor<hits.length&&hits[cursor].t<=time&&token===epoch){const hit=hits[cursor++];if(hit.target!=='bumper'){audio.effect('rail');buzz(5);continue;}const bumper=el('bumpers').children[hit.bumper!] as HTMLElement|undefined;audio.effect('rebound',hit.bumper);buzz(18);
    // A struck bumper kicks, and the cabinet takes the knock.
    if(bumper){bumper.dataset.hit=String(hit.t);play(bumper,reduced.matches?[{filter:'brightness(1.35)'},{filter:'none'}]:[{filter:'brightness(1.5)',transform:'scale(1.3)'},{filter:'brightness(1.1)',transform:'scale(.94)'},{filter:'none',transform:'none'}],reduced.matches?80:260);}
    if(!reduced.matches)play(el('arena'),[{transform:'none'},{transform:'translate(2px,-1px)'},{transform:'translate(-2px,1px)'},{transform:'none'}],150);
@@ -196,19 +199,19 @@ async function launch(source:'pull'|'tool'='pull'):Promise<boolean>{
  // A tool launch winds the plunger back first, as a pull would.
  if(source==='tool'){phase='winding';charge=aim.power;render();if(!await delay(140,token))return false;}
  if(source==='tool')assisted=true;shotRecord.push({...aim});shotLog.push(!turn?'✕':bumped?'✦':ring?'◎':'●');
- lastFlight=shot;phase='flight';charge=0;held=false;round=next;say(`${NAMES[color]} is on the way…`);audio.effect('launch');buzz(10);render();
+ lastFlight=shot;phase='flight';charge=0;held=false;round=next;say(`${NAMES[color]} is on the way…`);audio.resetPull();audio.effect('launch',power);buzz(10);render();
  if(!await flight(color,shot,token,ring))return false;
  phase='resolving';
- if(turn){audio.effect('land');
+ if(turn){audio.effect('land');buzz(6);
   // The clear that wins the room gets a longer beat of its own.
   const finale=next.outcome==='won'?turn.frames.map(f=>f.kind).lastIndexOf('clear'):-1;
   for(const [index,frame] of turn.frames.entries()){
    if(token!==epoch)return false;
    const last=index===finale;
-   if(frame.kind==='clear'){const count=frame.cells.length+frame.unlocked.length;audio.effect(last?'finale':'cascade',frame.wave);buzz(last?[30,40,30,40,60]:12+6*frame.wave);say(frame.unlocked.length&&!frame.cells.length?'Unlocked! Match them once more to clear them.':`${count} connected · cascade ×${frame.wave}`);el('score-pop').textContent=`+${count*10*frame.wave}`;el('score-pop').hidden=false;el('arena').classList.toggle('finale',last);}
-   else if(frame.kind==='refill')say('A few friends join the board…');
+   if(frame.kind==='clear'){const count=frame.cells.length+frame.unlocked.length;audio.effect(last?'finale':frame.unlocked.length&&!frame.cells.length?'unlock':'cascade',frame.wave);buzz(last?[30,40,30,40,60]:12+6*frame.wave);say(frame.unlocked.length&&!frame.cells.length?'Unlocked! Match them once more to clear them.':`${count} connected · cascade ×${frame.wave}`);el('score-pop').textContent=`+${count*10*frame.wave}`;el('score-pop').hidden=false;el('arena').classList.toggle('finale',last);}
+   else if(frame.kind==='refill'){audio.effect('refill');say('A few friends join the board…');}
    render(frame);if(!await delay(frame.kind==='placed'?130:frame.kind==='clear'?(last?900:380):frame.kind==='gravity'?220:260,token))return false;el('score-pop').hidden=true;
-  }}else{say(shot.reason==='full'?'That stack is full. Shot spent.':'That one never settled. Shot spent.');if(!await delay(450,token))return false;}
+  }}else{audio.effect('miss');buzz([18,30,10]);say(shot.reason==='full'?'That stack is full. Shot spent.':'That one never settled. Shot spent.');if(!await delay(450,token))return false;}
  el('arena').classList.remove('finale');
  shownShot=round.shots;visible=cloneBoard(round.board);shownScore=round.score;shownCollected={...round.collected};wave=1;phase=round.outcome==='playing'?'resolving':'end';render();
  if(phase==='end')showEnd();else{await resumeClock(token);if(token!==epoch)return false;phase='ready';render();}if(phase!=='end'&&turn)say(`${power}% · ${ring?`ring +${RING_BONUS} · `:''}${shot.rebounds?`${shot.rebounds} rebound${shot.rebounds===1?'':'s'} · `:''}${turn.frames.some(f=>f.kind==='clear')?`Nice cascade from column ${shot.column!+1}.`:`Landed in column ${shot.column!+1}.`}`);
@@ -219,7 +222,7 @@ function showEnd(){
  const won=round.outcome==='won',run=Boolean(room.endless),date=dailyDate(room.id),before=lifetimeStars(progress),oldBest=progress.endless;let saved=true;
  if(won||run){try{saved=saveWin(account.storage,progress,room,round,withinTime(room,aimClock.elapsed()));}catch{saved=saveWin({setItem(){throw Error('Storage unavailable');}},progress,room,round,withinTime(room,aimClock.elapsed()));}renderRooms();renderWardrobe();}
  const stars=Math.min(earnedStars(room,round),withinTime(room,aimClock.elapsed())?3:2),record=run&&round.score>oldBest,after=lifetimeStars(progress),gifts=[...HATS,...CABINETS].filter(r=>r.stars>before&&r.stars<=after).map(r=>r.name);
- audio.effect(won||record?'won':'lost');
+ audio.effect(won||record?'won':'lost');buzz(won||record?[25,35,25,35,50]:[20,40,12]);
  const panel=el('end-panel'),next=!run&&!date?ROOMS[ROOMS.indexOf(room)+1]:undefined,share=run||(won&&(stars===3||Boolean(date))),streak=date?liveStreak(progress,date):0;
  panel.hidden=false;panel.innerHTML=`<div class="end-cast">${COLORS.map(c=>dotling(c,0,won||record)).join('')}</div><h2>${run?(record?'New best run!':'Run over'):won?'You did it!':'One more round?'}</h2>`
   +`<p>${run?'A stack reached the top.':won?(date?`Daily room cleared · streak ${streak} ${streak===1?'day':'days'}`:'Room goals collected.'):round.shots>=room.shots?'Out of shots. Try a different pull.':'The board is full. Give it another go.'}</p>`
@@ -243,11 +246,11 @@ async function shareRun(stars:number){
  box.replaceChildren(picture,note,text);box.hidden=false;
  const how=await shareResult(result,link);if(token===epoch&&note.isConnected)note.textContent=how==='shared'?'Shared.':how==='copied'?'Result copied. Paste it anywhere.':'Copy your result:';
 }
-function cancelDrag(){if(!drag)return;const {id,previous}=drag;drag=null;aim=previous;charge=0;held=false;if(phase==='aiming')phase='ready';if(el('launcher').hasPointerCapture(id))el('launcher').releasePointerCapture(id);render();say('Pull canceled. No shot used.');}
+function cancelDrag(){if(!drag)return;audio.resetPull();audio.effect('release');haptics.cancel();const {id,previous}=drag;drag=null;aim=previous;charge=0;held=false;if(phase==='aiming')phase='ready';if(el('launcher').hasPointerCapture(id))el('launcher').releasePointerCapture(id);render();say('Pull canceled. No shot used.');}
 function restart(forcePlay=false){
  // Every endless run starts from a fresh board.
  if(room.endless)room=endlessRoom(newSeed());
- epoch++;aimClock.reset();clockStarted=false;roundClockId=null;clockOpening=null;clockFailed=false;for(const [id,resolve]of waits){clearTimeout(id);resolve(false);}waits.clear();for(const animation of animations)animation.cancel();animations.clear();for(const node of flights)node.remove();flights.clear();
+ epoch++;audio.cancelEffects();haptics.cancel();overtimeAnnounced=false;aimClock.reset();clockStarted=false;roundClockId=null;clockOpening=null;clockFailed=false;for(const [id,resolve]of waits){clearTimeout(id);resolve(false);}waits.clear();for(const animation of animations)animation.cancel();animations.clear();for(const node of flights)node.remove();flights.clear();
  const id=drag?.id;drag=null;if(id!==undefined&&el('launcher').hasPointerCapture(id))el('launcher').releasePointerCapture(id);
  round=newRound(room);visible=cloneBoard(round.board);shownCollected={...round.collected};shownScore=0;wave=1;aim={power:0};charge=0;held=false;lastFlight=null;phase='ready';assisted=false;shotRecord=[];shotLog=[];shownShot=0;bandKey='';currentWin=null;el('arena').classList.remove('finale');if(forcePlay)started=true;renderRooms();void loadBoard();
  el('end-panel').hidden=true;el('end-panel').innerHTML='';el('score-pop').hidden=true;say('Pull the plunger back and let go.');render();announce();if(started)el('board').focus();
@@ -263,29 +266,32 @@ function bindButton(id:string,action:()=>void){
  button.addEventListener('click',e=>{const touchClick=!(e instanceof PointerEvent)||e.pointerType==='touch'||(e as MouseEvent&{sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents;if(e.detail!==0&&touchClick&&performance.now()-lastTouch<700)return;action();});
 }
 // Keyboard pulls hold the plunger back until Enter lets go or Escape eases it.
-function holdPull(value:number){if(!interactive()||phase!=='ready')return;aim={power:Math.max(0,Math.min(100,Math.round(value)))};beginClock();held=true;charge=aim.power;render();announce();say(`${aim.power}% power. Enter lets go.`);}
-function easePull(){if(!held)return;held=false;charge=0;render();say('Pull eased. No shot used.');}bindButton('restart',()=>restart());
+function holdPull(value:number){if(!interactive()||phase!=='ready')return;aim={power:Math.max(0,Math.min(100,Math.round(value)))};beginClock();held=true;charge=aim.power;if(audio.pull(charge))buzz(4);render();announce();say(`${aim.power}% power. Enter lets go.`);}
+function easePull(){if(!held)return;audio.resetPull();audio.effect('release');haptics.cancel();held=false;charge=0;render();say('Pull eased. No shot used.');}bindButton('restart',()=>restart());
 bindButton('sync-progress',()=>void initializeScores());
 bindButton('import-progress',()=>account.importGuest());
 setInterval(drawTimer,250);
 bindButton('refresh-scores',()=>void initializeScores());
 bindButton('remove-score',()=>{void (async()=>{const button=el('remove-score') as HTMLButtonElement;button.disabled=true;try{if(submission)await submission;await deleteMyScores();discardWin();currentWin=null;const ranking=document.getElementById('win-ranking');if(ranking)ranking.textContent='Your scores were removed.';await loadBoard();el('board-note').textContent='Your scores in all rooms were removed.';}catch(e){el('board-note').textContent=e instanceof Error?e.message:'Scores could not be removed.';}finally{button.disabled=false;}})();});
 el('launcher').addEventListener('pointerdown',e=>{
- if(phase!=='ready'||round.outcome!=='playing'||!e.isPrimary||e.button!==0)return;e.preventDefault();if(!started)start();beginClock();held=false;
+ if(phase!=='ready'||round.outcome!=='playing'||!e.isPrimary||e.button!==0)return;e.preventDefault();if(!started)start();beginClock();audio.resetPull();held=false;
  drag={id:e.pointerId,startY:e.clientY,dy:0,previous:{...aim}};phase='aiming';el('launcher').setPointerCapture(e.pointerId);render();
 });
 // Only the downward part of a pull counts; the first quarter cell is a deadzone.
 function pulling(){return drag!==null&&drag.dy>=geometry().cell*.25;}
-function movePointer(e:PointerEvent){if(!drag||e.pointerId!==drag.id)return;drag.dy=e.clientY-drag.startY;const live=pulling();aim=live?{power:pullPower(drag.dy,geometry().cell)}:{...drag.previous};charge=live?aim.power:0;render();say(live?`${aim.power}% power. Let go to launch.`:'Pull a little farther back.');}
+function movePointer(e:PointerEvent){if(!drag||e.pointerId!==drag.id)return;drag.dy=e.clientY-drag.startY;const live=pulling();aim=live?{power:pullPower(drag.dy,geometry().cell)}:{...drag.previous};charge=live?aim.power:0;if(audio.pull(charge))buzz(4);render();say(live?`${aim.power}% power. Let go to launch.`:'Pull a little farther back.');}
 el('launcher').addEventListener('pointermove',movePointer);
-el('launcher').addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;movePointer(e);const {id,previous}=drag,commit=pulling();drag=null;phase='ready';if(el('launcher').hasPointerCapture(id))el('launcher').releasePointerCapture(id);if(commit)void launch('pull');else{aim=previous;charge=0;render();say('Pull canceled. No shot used.');}});
+el('launcher').addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;movePointer(e);const {id,previous}=drag,commit=pulling();drag=null;phase='ready';if(el('launcher').hasPointerCapture(id))el('launcher').releasePointerCapture(id);if(commit)void launch('pull');else{audio.resetPull();audio.effect('release');aim=previous;charge=0;render();say('Pull canceled. No shot used.');}});
 el('launcher').addEventListener('pointercancel',cancelDrag);el('launcher').addEventListener('lostpointercapture',()=>{if(drag)cancelDrag();});window.addEventListener('keydown',e=>{if(e.key!=='Escape'||(!drag&&!held))return;e.preventDefault();if(drag)cancelDrag();else easePull();});
 function gameKey(e:KeyboardEvent){if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key)||!interactive()||phase!=='ready')return;e.preventDefault();if(!started)start();if(e.key.startsWith('Arrow'))holdPull(aim.power+({ArrowDown:5,ArrowUp:-5,ArrowRight:1,ArrowLeft:-1} as Record<string,number>)[e.key]);else void launch();}
 for(const id of ['board','launcher'])el(id).addEventListener('keydown',gameKey);
 function syncMusicButton(){const on=audio.started&&audio.music;el('sound-start').textContent=on?'♫ Pause music':'♫ Play music';el('sound-start').setAttribute('aria-pressed',String(on));}
+function hapticControls(){const button=el('haptics') as HTMLButtonElement;button.disabled=!haptics.available;button.textContent=haptics.available?`Haptics ${haptics.enabled?'on':'off'}`:'Haptics unavailable';button.setAttribute('aria-pressed',String(haptics.available&&haptics.enabled));el('haptics-note').textContent=haptics.available?'Short taps on supported phones. Independent of sound.':'Vibration is not available in this browser.';}
+bindButton('haptics',()=>haptics.toggle());hapticControls();
 function audioButtons(){for(const [id,value]of [['music',audio.music],['effects',audio.effects]] as const){el(id).textContent=`${id==='music'?'Music':'Effects'} ${value?'on':'off'}`;el(id).setAttribute('aria-pressed',String(value));}syncMusicButton();}
 bindButton('music',()=>{audio.setMusic(!audio.music);audioButtons();});bindButton('effects',()=>{audio.setEffects(!audio.effects);audioButtons();});
 bindButton('sound-start',()=>{if(!audio.started){audio.setMusic(true);void audio.start();}else audio.setMusic(!audio.music);audioButtons();});bindButton('enable-audio',()=>void audio.start());
+el('effects-volume').addEventListener('input',()=>{const value=Number((el('effects-volume') as HTMLInputElement).value);audio.setEffectsVolume(value/100);el('effects-volume-label').textContent=`${value}%`;});
 el('volume').addEventListener('input',()=>{const value=Number((el('volume') as HTMLInputElement).value);audio.setVolume(value/100);el('volume-label').textContent=`${value}%`;});
 window.addEventListener('resize',()=>{if(drag)cancelDrag();else drawField();});new ResizeObserver(drawField).observe(el('board'));dress();renderRooms();renderWardrobe();render();void initializeScores();
 interface ModelContext{registerTool(tool:{name:string;description:string;inputSchema:object;annotations:{readOnlyHint:boolean};execute(input:unknown):unknown},options:{signal:AbortSignal}):void|Promise<void>}

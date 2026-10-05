@@ -4,7 +4,7 @@ import {launchBrowser,setup,state,ready,setAim,fire,begin,pull as pullTo,uiShot,
 import {pullPower} from '../dist/physics.js';
 await mkdir('artifacts',{recursive:true});const browser=await launchBrowser(),errors=[];
 const {page:d}=await setup(browser,{viewport:{width:1280,height:900}},errors);
-assert.equal((await state(d)).audio.contexts,0);assert.equal(await d.locator('#volume').inputValue(),'25');assert.equal(await d.locator('.column-hit,.ghost,.aim-arc,#shot-trace,#launch,#strength,input[type=range]:not(#volume)').count(),0);
+assert.equal((await state(d)).audio.contexts,0);assert.equal(await d.locator('#volume').inputValue(),'25');assert.equal(await d.locator('#effects-volume').inputValue(),'70');assert.equal(await d.locator('.column-hit,.ghost,.aim-arc,#shot-trace,#launch,#strength,input[type=range]:not(#volume):not(#effects-volume)').count(),0);
 await begin(d);await d.waitForFunction(()=>window.tools.get('read_dotfall_round').execute({}).audio.playing);let s=await state(d);assert.equal(s.audio.contexts,1);assert.equal(s.audio.loops,1);assert(s.audio.outputGain>.25);const time=s.audio.currentTime;await d.waitForTimeout(500);assert((await state(d)).audio.currentTime>time+.3);
 await d.screenshot({path:'artifacts/desktop.png',fullPage:true});
 // The gauge beside the plunger names every column and the bumper zone, and follows the board.

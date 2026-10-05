@@ -1,0 +1,55 @@
+{
+  "checkedAt": "2026-10-05T21:55:17.236Z",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "type": "text/html",
+      "controls": true
+    },
+    {
+      "path": "/effects.js",
+      "status": 200,
+      "type": "text/javascript",
+      "layeredSounds": true
+    },
+    {
+      "path": "/haptics.js",
+      "status": 200,
+      "type": "text/javascript",
+      "independentHaptics": true
+    },
+    {
+      "path": "/audio.js",
+      "status": 200,
+      "type": "text/javascript",
+      "independentLevels": true
+    },
+    {
+      "path": "/main.js",
+      "status": 200,
+      "type": "text/javascript",
+      "eventFeedback": true
+    },
+    {
+      "path": "/api/session",
+      "status": 200,
+      "type": "application/json",
+      "response": {
+        "signedIn": false,
+        "displayName": null,
+        "rulesVersion": "5-timed"
+      }
+    },
+    {
+      "path": "/api/leaderboard?room=drop&version=5-timed",
+      "status": 200,
+      "type": "application/json",
+      "response": {
+        "top": [],
+        "personal": null,
+        "total": 0
+      }
+    }
+  ]
+}

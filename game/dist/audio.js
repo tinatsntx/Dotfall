@@ -1,3 +1,4 @@
+import { synthEffect } from './effects.js';
 // Original arrangement: "Little Orbit", 16 bars / 64 beats, 104 BPM.
 // Fixed note data, browser-native synthesis, independent of puzzle rules.
 export const BPM = 104, BARS = 16, BEATS = 64, LOOP_SECONDS = BEATS * 60 / BPM;
@@ -123,9 +124,15 @@ export class GameAudio {
     track;
     routed = false;
     playing = false;
+    voices = new Set();
+    pullStep = 0;
+    pullAt = -1;
+    effectCount = 0;
+    lastEffect = null;
     music = true;
     effects = true;
     volume = .25;
+    effectsVolume = .7;
     started = false;
     constructor(status) {
         this.status = status;
@@ -137,6 +144,7 @@ export class GameAudio {
         this.track.addEventListener('error', () => this.status('Music could not load. Press Enable audio to retry.', true));
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
+                this.cancelEffects();
                 this.track.pause();
                 void this.context?.suspend().catch(() => { });
             }
@@ -156,7 +164,7 @@ export class GameAudio {
                     this.musicGain = this.context.createGain();
                     this.effectGain = this.context.createGain();
                     this.musicGain.gain.value = this.musicLevel();
-                    this.effectGain.gain.value = .75;
+                    this.effectGain.gain.value = this.effects ? this.effectsVolume * .85 : 0;
                     const limiter = this.context.createDynamicsCompressor();
                     limiter.threshold.value = -10;
                     limiter.knee.value = 12;
@@ -199,22 +207,46 @@ export class GameAudio {
         if (this.started)
             void this.start();
     } }
-    setEffects(on) { this.effects = on; if (on && this.started)
+    setEffects(on) { this.effects = on; if (!on)
+        this.cancelEffects(); if (this.context && this.effectGain)
+        this.effectGain.gain.setTargetAtTime(on ? this.effectsVolume * .85 : 0, this.context.currentTime, .01); if (on && this.started)
         void this.start(); }
-    updateGain() { if (this.context && this.musicGain)
-        this.musicGain.gain.setTargetAtTime(this.musicLevel(), this.context.currentTime, .025); if (!this.routed)
+    updateGain() { if (this.context && this.musicGain) {
+        this.musicGain.gain.cancelScheduledValues(this.context.currentTime);
+        this.musicGain.gain.setTargetAtTime(this.musicLevel(), this.context.currentTime, .025);
+    } if (!this.routed)
         this.track.volume = this.volume; }
     setVolume(volume) { this.volume = volume; this.updateGain(); }
-    effect(kind, wave = 1) {
-        if (!this.effects || !this.context || this.context.state !== 'running' || document.hidden)
+    setEffectsVolume(volume) { this.effectsVolume = Math.max(0, Math.min(1, volume)); if (this.context && this.effectGain)
+        this.effectGain.gain.setTargetAtTime(this.effects ? this.effectsVolume * .85 : 0, this.context.currentTime, .01); if (!this.effectsVolume)
+        this.cancelEffects(); }
+    pull(power) { const step = Math.floor(power / 8), now = this.context?.currentTime ?? 0; if (step === this.pullStep)
+        return false; this.pullStep = step; if (power > 0 && now - this.pullAt >= .05) {
+        this.pullAt = now;
+        this.effect('pull', power);
+        return true;
+    } return false; }
+    resetPull() { this.pullStep = 0; this.pullAt = -1; }
+    cancelEffects() { for (const voice of this.voices)
+        try {
+            voice.stop();
+        }
+        catch { } this.voices.clear(); this.resetPull(); if (this.context && this.musicGain) {
+        this.musicGain.gain.cancelScheduledValues(this.context.currentTime);
+        this.updateGain();
+    } }
+    effect(kind, value = 1) {
+        if (!this.effects || !this.effectsVolume || !this.context || this.context.state !== 'running' || document.hidden || this.voices.size > 80)
             return;
-        const ctx = this.context, at = ctx.currentTime + .01, out = this.effectGain;
-        const notes = kind === 'cascade' ? [72, 76, 79] : kind === 'ring' ? [84, 91] : kind === 'finale' ? [72, 79, 84, 88, 91] : kind === 'won' ? [72, 76, 79, 84] : kind === 'lost' ? [67, 64, 60] : kind === 'launch' ? [60, 67] : kind === 'rebound' ? [79] : [55];
-        const scale = [72, 74, 76, 79, 81, 84, 86, 88];
-        this.musicGain?.gain.cancelScheduledValues(ctx.currentTime);
-        this.musicGain?.gain.setTargetAtTime(this.musicLevel() * .45, ctx.currentTime, .025);
-        this.musicGain?.gain.setTargetAtTime(this.musicLevel(), ctx.currentTime + .45, .15);
-        notes.forEach((n, i) => tone(ctx, out, kind === 'cascade' ? scale[Math.min(wave - 1 + i, 7)] : n, at + i * (kind === 'cascade' ? .065 : .09), kind === 'land' || kind === 'rebound' ? .14 : .4, kind === 'rebound' ? .12 : kind === 'land' ? .2 : .19, 'sine', .008));
+        const ctx = this.context;
+        this.effectCount++;
+        this.lastEffect = kind;
+        if (!['pull', 'rail', 'refill', 'release'].includes(kind)) {
+            this.musicGain?.gain.cancelScheduledValues(ctx.currentTime);
+            this.musicGain?.gain.setTargetAtTime(this.musicLevel() * .28, ctx.currentTime, .015);
+            this.musicGain?.gain.setTargetAtTime(this.musicLevel(), ctx.currentTime + (kind === 'won' ? 1 : kind === 'finale' ? .55 : .3), .13);
+        }
+        synthEffect(ctx, this.effectGain, kind, value, voice => { this.voices.add(voice); voice.addEventListener('ended', () => this.voices.delete(voice), { once: true }); });
     }
-    diagnostics() { const playing = this.music && this.playing && (!this.context || this.context.state === 'running'); return { contexts: this.context ? 1 : 0, loops: playing ? 1 : 0, state: this.context?.state ?? 'media-only', music: this.music, effects: this.effects, volume: this.volume, bufferSeconds: Number.isFinite(this.track.duration) ? this.track.duration : 0, playing, currentTime: this.track.currentTime, routed: this.routed, outputGain: this.musicGain?.gain.value ?? this.track.volume }; }
+    diagnostics() { const playing = this.music && this.playing && (!this.context || this.context.state === 'running'); return { contexts: this.context ? 1 : 0, loops: playing ? 1 : 0, state: this.context?.state ?? 'media-only', music: this.music, effects: this.effects, volume: this.volume, effectsVolume: this.effectsVolume, effectCount: this.effectCount, lastEffect: this.lastEffect, activeEffects: this.voices.size, bufferSeconds: Number.isFinite(this.track.duration) ? this.track.duration : 0, playing, currentTime: this.track.currentTime, routed: this.routed, outputGain: this.musicGain?.gain.value ?? this.track.volume }; }
 }

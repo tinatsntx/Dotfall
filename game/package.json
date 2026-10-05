@@ -8,7 +8,7 @@
     "test": "npm run build && node --test tests/*.test.mjs",
     "dev": "node scripts/serve.mjs",
     "db:generate": "drizzle-kit generate",
-    "test:browser": "node tests/browser-smoke.mjs && node tests/review-check.mjs && node tests/music-toggle-check.mjs && node tests/rooms-browser-check.mjs && node tests/account-browser-check.mjs"
+    "test:browser": "node tests/browser-smoke.mjs && node tests/review-check.mjs && node tests/music-toggle-check.mjs && node tests/rooms-browser-check.mjs && node tests/account-browser-check.mjs && node tests/effects-browser-check.mjs"
   },
   "devDependencies": {
     "drizzle-kit": "0.31.9",
