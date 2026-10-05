@@ -1,3 +1,37 @@
+# DOTFALL arcade release — October 5, 2026
+
+The requested GitHub build is published to the existing public DOTFALL Site. The deployment succeeded at `2026-10-05T20:12:14.745422+00:00` (October 5, 3:12 p.m. America/Chicago).
+
+- Live URL: https://dotfall.tinatsntx.chatgpt.site/
+- Site: `appgprj_6abef61731048191bff427aa44a72887`
+- GitHub source: `tinatsntx/Dotfall`, branch `main`, commit `ac30e6570c5397245cef2e9e67412b49ea519478`, folder `game/`.
+- Saved version: **6**, `appgprj_6abef61731048191bff427aa44a72887~appgver_5dcf88a8aee081919c6a82aa742e6fc2`
+- Sites source commit: `82ed36d673a11a6efa3c86cf5e0f0401fd7108d4`
+- Deployment: `appgdep_6ac40495f3bc8191b267f636f14480f0`
+- Native deployment status: `succeeded`
+- Rules version: `4-arcade`
+- Archive SHA-256: `13392b7acf5db4a3e50bcc735c554d5aea5a46983fd785f63db40cd373f15d37`
+
+## Preparation and tests
+
+The Site's current source was restored first, at commit `3ab93f3f0ad776d215af67db73f82f257e866409`. Its `src/`, `tests/`, `scripts/`, `README.md`, and `LOCAL_HANDOFF.md` were replaced with exact files from the specified GitHub commit. No obsolete files remained in those directories. `.openai/hosting.json`, `db/`, and `drizzle/` were preserved byte for byte, with no schema generation or changes. The existing package/lockfile and TypeScript settings already matched the requested commit and were retained.
+
+`npm ci` succeeded and reported zero vulnerabilities. `npm test` built the client and Worker and passed **all 51 tests**, with zero failures, skips, or cancellations, before source publication, version saving, or deployment. The archive was packaged from the exact source state pushed to the existing Sites repository. No new Site was created; the existing public audience was retained.
+
+## Live checks
+
+Read-only production checks completed at `2026-10-05T20:12:35.669Z`:
+
+| Request | Result |
+| --- | --- |
+| `GET /` | **200**, `text/html`; contains the DOTFALL game and client script. |
+| `GET /api/session` | **200**, `application/json`; `rulesVersion` is **`4-arcade`**, `signedIn` is `false`. |
+| `GET /api/leaderboard?room=drop&version=4-arcade` | **200**, `application/json`; valid top-list response, total `0`. |
+
+No test scores were submitted to the live leaderboard. No Side Quest entry was submitted or resubmitted. This release verification covers the requested tests and public endpoints; it does not claim a signed-in production score lifecycle or a new browser/device acceptance run.
+
+---
+
 # DOTFALL release — October 2, 2026
 
 The owner authorized publication with “ship it,” superseding the earlier local-only instruction. All seven requested changes are published to the existing public DOTFALL Site. No new Site, separate backend, ChatGPT plugin, modifier system, or Side Quest submission was created.
