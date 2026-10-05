@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {ticket} from './tickets.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import worker,{displayName} from '../dist/server.js';
@@ -37,10 +38,10 @@ test('bundled Worker saves only a signed-in verified win and exposes no email or
    assert.equal((await builtWorker.fetch(request('/api/score','POST',payload,email,origin),{DB})).status,status);
   }
   assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM room_scores').first()).n,0);
-  const response=await builtWorker.fetch(request('/api/score','POST',record()),{DB});assert.equal(response.status,200);
+  const timed=await ticket(DB,record());const response=await builtWorker.fetch(request('/api/score','POST',timed),{DB});assert.equal(response.status,200);
   const data=await response.json();assert.equal(data.newBest,true);assert.equal(data.personal.rank,1);assert.equal(data.personal.bestScore,80);assert.equal(data.top[0].name,'Tina E.');
   const serialized=JSON.stringify(data);assert(!serialized.includes('@'));assert(!serialized.includes('shot_record'));
-  const repeat=await (await builtWorker.fetch(request('/api/score','POST',record()),{DB})).json();assert.equal(repeat.newBest,false);
+  const repeat=await (await builtWorker.fetch(request('/api/score','POST',timed),{DB})).json();assert.equal(repeat.newBest,false);
   assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM room_scores').first()).n,1);
   const publicBoard=await (await worker.fetch(request('/api/leaderboard?room=drop&version='+RULES_VERSION,'GET',undefined,null),{DB})).json();assert.equal(publicBoard.personal,null);assert.equal(publicBoard.top.length,1);
  }finally{DB.close();}
@@ -48,8 +49,8 @@ test('bundled Worker saves only a signed-in verified win and exposes no email or
 test('daily and endless runs rank on their own boards; a closed daily and an unfinished run do not',async()=>{
  const DB=await localDatabase();try{
   const stamp=offset=>new Date(Date.now()+offset*864e5).toISOString().slice(0,10),daily=date=>({roomId:'daily-'+date,rulesVersion:RULES_VERSION,assisted:false,shots:dailyRoutes[dayNumber(date)%DAILY.length].clean.map(power=>({power}))});
-  const today=await builtWorker.fetch(request('/api/score','POST',daily(stamp(0))),{DB});assert.equal(today.status,200);assert.equal((await today.json()).personal.rank,1);
-  assert.equal((await builtWorker.fetch(request('/api/score','POST',daily(stamp(1))),{DB})).status,200);
+  const today=await builtWorker.fetch(request('/api/score','POST',await ticket(DB,daily(stamp(0)))),{DB});assert.equal(today.status,200);assert.equal((await today.json()).personal.rank,1);
+  assert.equal((await builtWorker.fetch(request('/api/score','POST',await ticket(DB,daily(stamp(1)))),{DB})).status,200);
   assert.equal((await builtWorker.fetch(request('/api/score','POST',daily(stamp(-5))),{DB})).status,422);
   assert.equal((await builtWorker.fetch(request('/api/leaderboard?room=daily-'+stamp(0)+'&version='+RULES_VERSION),{DB})).status,200);
   assert.equal((await builtWorker.fetch(request('/api/leaderboard?room=daily-2026-99-99&version='+RULES_VERSION),{DB})).status,400);

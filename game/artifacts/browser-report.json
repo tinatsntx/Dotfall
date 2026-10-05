@@ -1,7 +1,7 @@
 {
   "desktop": "passed",
   "phone": "passed",
-  "openingMs": 3161,
+  "openingMs": 3147,
   "errors": [],
   "checks": [
     "plunger pull distance sets power; sideways drift ignored",

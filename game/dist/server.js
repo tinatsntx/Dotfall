@@ -1,6 +1,9 @@
 import { readBoard, saveBest, removeScores } from './database.js';
 import { replayWin } from './replay.js';
 import { roomById, dailyDate, dayNumber } from './daily.js';
+import { readProfile, saveProfile, saveHistory, accountKey } from './account-server.js';
+import { updateClock, verifiedTime } from './clock-server.js';
+import { withinTime, timeTarget } from './timer.js';
 import { RULES_VERSION } from './gameplay.js';
 function json(data, status = 200) { return Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } }); }
 export function displayName(headers) {
@@ -51,13 +54,15 @@ export default { async fetch(request, env) {
         if (!path.startsWith('/api/'))
             return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Assets unavailable', { status: 503 });
         if (path === '/api/session' && request.method === 'GET')
-            return json({ signedIn: Boolean(email), displayName: email ? displayName(request.headers) : null, rulesVersion: RULES_VERSION });
-        if (!['/api/leaderboard', '/api/score', '/api/my-score'].includes(path))
+            return json({ signedIn: Boolean(email), displayName: email ? displayName(request.headers) : null, rulesVersion: RULES_VERSION, ...(email ? { accountKey: await accountKey(email) } : {}) });
+        if (!['/api/leaderboard', '/api/score', '/api/my-score', '/api/profile', '/api/clock'].includes(path))
             return json({ error: 'Not found' }, 404);
-        if ((path === '/api/leaderboard' && request.method !== 'GET') || (path === '/api/score' && request.method !== 'POST') || (path === '/api/my-score' && request.method !== 'DELETE'))
+        if (path === '/api/profile' && !email)
+            return json({ error: 'Sign in with ChatGPT for cloud saves and history.' }, 401);
+        if ((path === '/api/clock' && request.method !== 'POST') || (path === '/api/profile' && !['GET', 'PUT'].includes(request.method)) || (path === '/api/leaderboard' && request.method !== 'GET') || (path === '/api/score' && request.method !== 'POST') || (path === '/api/my-score' && request.method !== 'DELETE'))
             return json({ error: 'Method not allowed' }, 405);
         if (request.method !== 'GET') {
-            if (!email)
+            if (!email && path !== '/api/clock')
                 return json({ error: 'Sign in with ChatGPT to save or remove a score.' }, 401);
             if (request.headers.get('origin') !== url.origin || request.headers.get('sec-fetch-site') === 'cross-site')
                 return json({ error: 'Same-origin request required.' }, 403);
@@ -65,6 +70,23 @@ export default { async fetch(request, env) {
         if (!env.DB)
             return json({ error: 'Leaderboard unavailable. You can still play.' }, 503);
         try {
+            if (path === '/api/profile' && request.method === 'GET')
+                return json(await readProfile(env.DB, email));
+            if (path === '/api/profile' || path === '/api/clock') {
+                let data;
+                try {
+                    data = await boundedJson(request);
+                }
+                catch {
+                    return json({ error: 'Invalid request.' }, 400);
+                }
+                try {
+                    return json(path === '/api/clock' ? await updateClock(env.DB, email, data) : await saveProfile(env.DB, email, data));
+                }
+                catch (e) {
+                    return json({ error: e instanceof Error ? e.message : 'Save unavailable.' }, 400);
+                }
+            }
             if (path === '/api/my-score') {
                 await removeScores(env.DB, email);
                 return json({ removed: true });
@@ -90,8 +112,10 @@ export default { async fetch(request, env) {
             if (date && Math.abs(dayNumber(date) - Math.floor(Date.now() / 864e5)) > 1)
                 return json({ error: 'That daily room has closed.' }, 422);
             // An endless run ranks by score, then by how many shots it lasted.
-            const newBest = await saveBest(env.DB, email, displayName(request.headers), record, state.score, room.endless ? state.shots : room.shots - state.shots);
-            return json({ newBest, ...await readBoard(env.DB, room.id, RULES_VERSION, email) });
+            const elapsed = await verifiedTime(env.DB, email, record), ranked = timeTarget(room) === null || (elapsed !== null && withinTime(room, elapsed));
+            await saveHistory(env.DB, email, room, state, record, elapsed, ranked);
+            const newBest = ranked && await saveBest(env.DB, email, displayName(request.headers), record, state.score, room.endless ? state.shots : room.shots - state.shots);
+            return json({ newBest, ranked, profile: await readProfile(env.DB, email), ...await readBoard(env.DB, room.id, RULES_VERSION, email) });
         }
         catch {
             console.error('Dotfall leaderboard storage operation failed');

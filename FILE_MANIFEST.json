@@ -1,77 +1,87 @@
 {
   "project": "DOTFALL",
-  "export_date": "2026-10-02",
-  "state": "Five-room update published to the existing DOTFALL Site as version 5; release proof in game/RELEASE.md; owner reports side quest already submitted; do not resubmit",
+  "export_date": "2026-10-05",
+  "state": "Timer and member-perks update published to the existing public DOTFALL Site as version 7, rules 5-timed; release proof in game/RELEASE.md; Side Quest already submitted; do not resubmit",
   "files": [
     {
       "path": ".gitignore",
-      "bytes": 92,
-      "sha256": "9b4f08541f0be191fc1be3b3b105e0c89c05db3ed46a51132120e521c6db4f3d"
+      "bytes": 87,
+      "sha256": "4b54112b3789a935b51b44d61d4eab73b703d9246a468bc7fcce89bb11a06ff9"
     },
     {
       "path": "GROK_HANDOFF.md",
-      "bytes": 10590,
-      "sha256": "7d70c303c084ae4bd97477b682543e8a396854b050edde2205ed735d1ead3e5d"
+      "bytes": 10491,
+      "sha256": "95e4f8654a534019327c883776bc7fe8563900e009f374c90d12ac05841f9611"
     },
     {
       "path": "README.md",
-      "bytes": 2393,
-      "sha256": "aa42f97720309848730d7c77d30d12390badf66d8a1cd4a053a3314f1bd57628"
+      "bytes": 2500,
+      "sha256": "e87079535bcd914e882dffacaaf9a27e42332d3e46dd2167cde8bd03ee12a7e5"
     },
     {
       "path": "START_HERE.md",
-      "bytes": 1271,
-      "sha256": "888f55f2dc233183192184a9727417c8140bcb00ab2c028aafbbb3539afb8d7c"
+      "bytes": 1253,
+      "sha256": "28e08d290119ce584050e590e5add761d3d5ef55e2cdd895cf1ccd4f914beb3f"
     },
     {
       "path": "game/.gitignore",
-      "bytes": 78,
-      "sha256": "83b162b02a6bef79f9f73a4aee0512fafd03bec0cbb6fcb8a7221fed1a853d65"
+      "bytes": 75,
+      "sha256": "4607ebed00503538f9543e36a7ab8289a776ed2476676e560732c45eb586cf43"
     },
     {
       "path": "game/.openai/hosting.json",
-      "bytes": 94,
-      "sha256": "54210b3fdcb373894fed47c12d419d1ea21b3b8c3991510748fa44a557916a94"
+      "bytes": 91,
+      "sha256": "39de104fb26a955c0d4c506dfe037a914d46399b90511e1f622ff50580153ac4"
     },
     {
       "path": "game/LOCAL_HANDOFF.md",
-      "bytes": 9035,
-      "sha256": "a79c3671a8e245221375535ea9e1fa0ec1299feef0481dd57012d8aa01afe677"
+      "bytes": 21340,
+      "sha256": "e3c166fa50182c016d1dc34e886639d0ebf1234e7efa5e687ac0f40b6d24eb96"
     },
     {
       "path": "game/README.md",
-      "bytes": 4783,
-      "sha256": "48cd56634b771ade908d5b9d86c061b662ed3902a64e9fe0761baf4f124ed9be"
+      "bytes": 9463,
+      "sha256": "9c2436e936bdaa593b835c2ffaa0fc06f133371bbde006b952372e555a1bf62a"
     },
     {
       "path": "game/RELEASE.md",
-      "bytes": 2907,
-      "sha256": "33850fda3c66a620bb5fe19a7d97d89973819e918c167aae3368ba34fb854640"
+      "bytes": 9807,
+      "sha256": "9a09ba4098486cbd73e0551dfe636d7ed81ea788e6bf77aeae2c1bf529994f91"
     },
     {
       "path": "game/REVIEW.md",
-      "bytes": 6813,
-      "sha256": "86e0ca94d6bf26420d949683d7c8a783febec2694c327e097ce539ce72d3b34d"
+      "bytes": 6774,
+      "sha256": "05347abc52b9bee2f6e744047b340765a3ec15cf532475e6dea98c5fe83df461"
     },
     {
       "path": "game/artifacts/Dotfall-review.html",
-      "bytes": 3395928,
-      "sha256": "b35fe723a909bb8c8d7778cc5357e678b1382b5f10fba95af991a9ff5d7bba67"
+      "bytes": 5783342,
+      "sha256": "fe25fbb05e3f7c64b20f1123e772f7783c510eb07968d84883523049b62c426c"
+    },
+    {
+      "path": "game/artifacts/account-browser-report.json",
+      "bytes": 478,
+      "sha256": "e908355e749d46475950bfdca3eb5951be6a507cec591f3367a5f936fcf7b598"
+    },
+    {
+      "path": "game/artifacts/account-phone.png",
+      "bytes": 447587,
+      "sha256": "a60b1a5034c6b808fcc6247a1fe8b0e25de0e65fddf0d89cb224615c5d713550"
     },
     {
       "path": "game/artifacts/audio-report.json",
-      "bytes": 899,
-      "sha256": "9a0a1cc94ed2a1f4577e78fb98a63ca7f4b2bd407f1fcbec15fefd446c75a3e6"
+      "bytes": 864,
+      "sha256": "57f0e5177308e065ee10fcc3a50d81b674c767abe44ea7070b4fed18c54e9a9b"
     },
     {
       "path": "game/artifacts/browser-report.json",
-      "bytes": 668,
-      "sha256": "43fd388b9379938f620f8ba2e52518763cc46aa50fdf2cc140475bdcc1b1051b"
+      "bytes": 857,
+      "sha256": "491b10d8d0e6f7436e42b2c80eecba6c9ed71ff2e2e6fdb6aa3c577fe2adf09e"
     },
     {
       "path": "game/artifacts/desktop.png",
-      "bytes": 722165,
-      "sha256": "58ad4c6854f16ac8dc6ef49382d54c5a3c97574f3c2925e97cf162e0073abd70"
+      "bytes": 1009012,
+      "sha256": "a073d2a9031e2716a893c6a90334e9dea326ed39d12770cbd3aa494f7af33da8"
     },
     {
       "path": "game/artifacts/dotfall-sites.tar.gz",
@@ -80,18 +90,18 @@
     },
     {
       "path": "game/artifacts/five-rooms-desktop.png",
-      "bytes": 746671,
-      "sha256": "e6d1ed52e5c4e7d02d320fb8bb778248bcd41b03af833e9639c9d01033d00457"
+      "bytes": 1012593,
+      "sha256": "3b69b0fceec14be5c04f5be6c51efca1c7c9aa32b2857a013f5f9625aaaa6b59"
     },
     {
       "path": "game/artifacts/five-rooms-phone-win.png",
-      "bytes": 358328,
-      "sha256": "fb0e1df17b9b3a947a6262344018d343b246a208b67c9088bf454d7df44aea33"
+      "bytes": 427609,
+      "sha256": "85d2b4c3d6b8de18316ceb78d91719bb9af9015207ddd2cdc4d8300823bbfac1"
     },
     {
       "path": "game/artifacts/handoff.json",
-      "bytes": 888,
-      "sha256": "0e0361cf71a7e6f94cf48e89166233960c42c2f1c600e0429f02eade43fd3859"
+      "bytes": 869,
+      "sha256": "e3533599735db2a1805f9a65518cc143dd9cc44d38853fd9c76c7413749bbb96"
     },
     {
       "path": "game/artifacts/little-orbit.wav",
@@ -105,8 +115,8 @@
     },
     {
       "path": "game/artifacts/loss-phone.png",
-      "bytes": 359518,
-      "sha256": "469a710ab7a2e93e6c5e9572b8831c88cfb9877673e03ecc160b731fec1a558e"
+      "bytes": 461794,
+      "sha256": "34508bfb33574e9cf5c3ed7c8436b0553b744ec748cebc094ae423a2bc3a9461"
     },
     {
       "path": "game/artifacts/music-toggle-report.json",
@@ -130,8 +140,8 @@
     },
     {
       "path": "game/artifacts/phone.png",
-      "bytes": 367228,
-      "sha256": "69769d78eb7a8c7be348b1998fe3b255aeecf8f35d50bf527a00910c9d52a2db"
+      "bytes": 465901,
+      "sha256": "4b5dadf85850d7352d112c4bd34e4e991f65190cf1eb363d67ec6975549604d2"
     },
     {
       "path": "game/artifacts/review-report.json",
@@ -140,23 +150,28 @@
     },
     {
       "path": "game/artifacts/rooms-browser-report.json",
-      "bytes": 1028,
-      "sha256": "1a362229322fbaee3a04378947ba1f4a64d51e92720eee6c9130ccbff511cf85"
+      "bytes": 1413,
+      "sha256": "897a7553098ff253fb09ba7a2f027e5ec4a42d6ac43215365a9dfca1c36639f3"
     },
     {
       "path": "game/artifacts/text-200-phone.png",
-      "bytes": 556625,
-      "sha256": "aef46e167667c9ff0dd90b00580338b022ff50278ab4c4d73fc10e1898d842bc"
+      "bytes": 792321,
+      "sha256": "05998cf488152bcabb62cd5698a22abc3434594410aace10c85f978aa2266bd4"
+    },
+    {
+      "path": "game/artifacts/timed-live-checks.json",
+      "bytes": 1171,
+      "sha256": "b484fcc7031819fb5065d550160798e225f8928f2b1fecefb653fb77d30f6fe0"
     },
     {
       "path": "game/artifacts/win.png",
-      "bytes": 691735,
-      "sha256": "58f268651dfaf367c5bb28187efc9cab1cef5e41469c6f10f33143c814fd80d4"
+      "bytes": 968043,
+      "sha256": "74b3179512305844af095ce589f43a68d4f57b60304734553afc56360ae76f55"
     },
     {
       "path": "game/db/schema.ts",
-      "bytes": 632,
-      "sha256": "492065ed8f5c50c1bac530e8b132a1a13205f8717dbe23a1dc02553650aca328"
+      "bytes": 1854,
+      "sha256": "794672a4ccdcb840b2b89596df8bb8a72efe7918853e8d37801d058fcb0e660b"
     },
     {
       "path": "game/dist/.openai/drizzle/0000_dapper_vulture.sql",
@@ -164,29 +179,74 @@
       "sha256": "e0f169047b629c049fdab1a0185eefb9e5950ec5b9b52f10bd968f35e4fa681e"
     },
     {
+      "path": "game/dist/.openai/drizzle/0001_nappy_scarlet_spider.sql",
+      "bytes": 1094,
+      "sha256": "b54fa1b24d528f26ce5029d1653c3a531b6f98628242eda413f8cc1ef3659e9b"
+    },
+    {
       "path": "game/dist/.openai/drizzle/meta/0000_snapshot.json",
       "bytes": 2500,
       "sha256": "85193e846ed3c8b74358f93157ab8b7716ae16822ffdcd0b83584b96a6f80ac0"
     },
     {
+      "path": "game/dist/.openai/drizzle/meta/0001_snapshot.json",
+      "bytes": 8249,
+      "sha256": "2ebd83b9eb382b9324ccb6aab14622075551c3fcda97bb314d65c5867d17e8dd"
+    },
+    {
       "path": "game/dist/.openai/drizzle/meta/_journal.json",
-      "bytes": 204,
-      "sha256": "cbbd77663a6a3df1c8ebf04b31216ccf33a1b9814328db86bb63bb9faa77db29"
+      "bytes": 352,
+      "sha256": "1ade6d53f7d9ffa9c99b57bc003eb9db61b58b4700814ecdc1ac02272c8dce2c"
     },
     {
       "path": "game/dist/.openai/hosting.json",
-      "bytes": 94,
-      "sha256": "54210b3fdcb373894fed47c12d419d1ea21b3b8c3991510748fa44a557916a94"
+      "bytes": 91,
+      "sha256": "39de104fb26a955c0d4c506dfe037a914d46399b90511e1f622ff50580153ac4"
+    },
+    {
+      "path": "game/dist/account-server.js",
+      "bytes": 2598,
+      "sha256": "cb5017a5a2def3c136d8abd282bed0a8bcb2553d1753509b37744fa6de9d7c9a"
+    },
+    {
+      "path": "game/dist/account-ui.js",
+      "bytes": 5874,
+      "sha256": "9c8a89ce5655420b3f9e6ab102551c3f76eca81206fbd125956616d0fdb12b69"
+    },
+    {
+      "path": "game/dist/account.js",
+      "bytes": 1665,
+      "sha256": "26b0d3ca35d47e6ae2c63f09cdec74a88a8852732afd17e97d450bed9cedab4e"
     },
     {
       "path": "game/dist/audio.js",
-      "bytes": 11576,
-      "sha256": "d259211d1ee54f8b4a3d5b46b74b0202d421055483d895f571f13c344f1f197a"
+      "bytes": 11648,
+      "sha256": "94cf7a3b912497ca5dc21fb25a3c3d4a03e9a478787174d239decf1589615827"
+    },
+    {
+      "path": "game/dist/client/account-ui.js",
+      "bytes": 5874,
+      "sha256": "9c8a89ce5655420b3f9e6ab102551c3f76eca81206fbd125956616d0fdb12b69"
+    },
+    {
+      "path": "game/dist/client/account.js",
+      "bytes": 1665,
+      "sha256": "26b0d3ca35d47e6ae2c63f09cdec74a88a8852732afd17e97d450bed9cedab4e"
     },
     {
       "path": "game/dist/client/audio.js",
-      "bytes": 11576,
-      "sha256": "d259211d1ee54f8b4a3d5b46b74b0202d421055483d895f571f13c344f1f197a"
+      "bytes": 11648,
+      "sha256": "94cf7a3b912497ca5dc21fb25a3c3d4a03e9a478787174d239decf1589615827"
+    },
+    {
+      "path": "game/dist/client/daily-table.js",
+      "bytes": 3830,
+      "sha256": "1c9b375b1849932a08ddeba13f0c0c1804d5cfcabe1b1703acd18c0c4e1c7009"
+    },
+    {
+      "path": "game/dist/client/daily.js",
+      "bytes": 5217,
+      "sha256": "32c7a55b1bad94181992bdb55aa297eba0d91de199d0ddbd383d8bd17369d3be"
     },
     {
       "path": "game/dist/client/dotfall-plush-atlas.png",
@@ -195,28 +255,28 @@
     },
     {
       "path": "game/dist/client/dotling.js",
-      "bytes": 594,
-      "sha256": "140085ebdf006ff60ba834f22618330a35e3feea391d9a5b3bb03f0bd7b10124"
+      "bytes": 1869,
+      "sha256": "30c19afbacea360e9aa9b602ca7eefaf224c1bc2681d47c9beba1be59882a4bf"
     },
     {
       "path": "game/dist/client/engine.js",
-      "bytes": 4733,
-      "sha256": "26e6919cb11c14b585dd94259299e6e9e310a3d4e4fbc4123b3a3313e321e187"
+      "bytes": 6417,
+      "sha256": "d16764176131677661e7d440889c2ac4d3da2cc9cd7c5724c2a6a8d3cc795867"
     },
     {
       "path": "game/dist/client/gameplay.js",
-      "bytes": 996,
-      "sha256": "579c0390005e4b931353ff63aea25529b897130e086b7eea135983efa755c781"
+      "bytes": 2205,
+      "sha256": "df91c583bd40f45f5635e7b3a238eae5a528cac3ee6ed008756183067f6fa586"
     },
     {
       "path": "game/dist/client/index.html",
-      "bytes": 5517,
-      "sha256": "51e508d10b98e108da0b066b6acac0542f7e203ad44501ba348625be42669951"
+      "bytes": 6700,
+      "sha256": "4233b90cd306df68438dbfc2cd50140210dd06a0269d7767cbcd8cd36d1ba986"
     },
     {
       "path": "game/dist/client/leaderboard-client.js",
-      "bytes": 1701,
-      "sha256": "4fab31f54be2e918633947c97e699772e3846a5571ae57e9e7c310c988dfe254"
+      "bytes": 1901,
+      "sha256": "3b650230e0755e89ce62e793f66cd005cf92fd4f2cbc6a71a4f81d36eb3a9f9c"
     },
     {
       "path": "game/dist/client/little-orbit.mp3",
@@ -225,23 +285,33 @@
     },
     {
       "path": "game/dist/client/main.js",
-      "bytes": 30507,
-      "sha256": "b461a7c862ed52668ba6eb9a80ef5100ecd4263b71bfd68b3c231de7f9d2d933"
+      "bytes": 46954,
+      "sha256": "bf685b09f108cfce6853cf857ad48a91430c38e4ed4f1532e960dcb1e4fd940c"
     },
     {
       "path": "game/dist/client/physics.js",
-      "bytes": 3723,
-      "sha256": "4080ea512f528b3bd838c59099673e20a9404da8a48bbdf0c8c3b521d2951a85"
+      "bytes": 5440,
+      "sha256": "e09b12bfc3227177afd7fde6439250f78ef48ea75b91869ccadeaaba4f128ca3"
     },
     {
       "path": "game/dist/client/progress.js",
-      "bytes": 1191,
-      "sha256": "687fde3352d0c5eb8191a18595fdb196b2ab3ceff7c81e28e936ee565f0495c5"
+      "bytes": 3540,
+      "sha256": "02510367041dbc21aa54d667b9e0ebf17ea5dcf95c3e33066e606d0089cc15d7"
+    },
+    {
+      "path": "game/dist/client/replay.js",
+      "bytes": 1847,
+      "sha256": "5b5559e7139f1152f8507c59b9b9c91148084ffca8923c92aa7ad7f9ddc8801d"
     },
     {
       "path": "game/dist/client/rooms.js",
-      "bytes": 1899,
-      "sha256": "d796da3b4fc30511bfe05fa6aded92d2574f4bbfc231dff87c0e1cd359885a18"
+      "bytes": 3411,
+      "sha256": "6f0e615324fc97cfb36be8d9fbdc5de1d003959532c3b4e97b2b3237a877e318"
+    },
+    {
+      "path": "game/dist/client/share.js",
+      "bytes": 2944,
+      "sha256": "4e99a9165aef6d272fc324beaceb7f2d1841c0f1f669ad62e74a406482c1edc4"
     },
     {
       "path": "game/dist/client/side-quest-entry.mp4",
@@ -250,13 +320,33 @@
     },
     {
       "path": "game/dist/client/style.css",
-      "bytes": 14938,
-      "sha256": "6154ddfbb556fa2ce726f89a85a74a5ed953f8fa53dc64fdf2e1183b721da3e3"
+      "bytes": 20235,
+      "sha256": "825ef94dbf0b37542cab8a48d24a19d8151040c9b2bec0967b7804f7a3386596"
+    },
+    {
+      "path": "game/dist/client/timer.js",
+      "bytes": 1424,
+      "sha256": "46d9e49a6a565334d3a7c406b030a843453453fef2f021c28c233d2f942a7d16"
+    },
+    {
+      "path": "game/dist/clock-server.js",
+      "bytes": 5215,
+      "sha256": "7e1cb14f3cdf73c32dc98f6a6eafe353b880d4a988a13b8d4e7c8e4386004b64"
+    },
+    {
+      "path": "game/dist/daily-table.js",
+      "bytes": 3830,
+      "sha256": "1c9b375b1849932a08ddeba13f0c0c1804d5cfcabe1b1703acd18c0c4e1c7009"
+    },
+    {
+      "path": "game/dist/daily.js",
+      "bytes": 5217,
+      "sha256": "32c7a55b1bad94181992bdb55aa297eba0d91de199d0ddbd383d8bd17369d3be"
     },
     {
       "path": "game/dist/database.js",
-      "bytes": 1917,
-      "sha256": "aac044b4535c8f74eb7de44b90cde9254b496a3057ec94ffaa3703fbf19ca18f"
+      "bytes": 1990,
+      "sha256": "3b00310ed63bc21c5dbe986e43bd5f16f98e95c1cf4f86ae452a319db1624cc6"
     },
     {
       "path": "game/dist/dotfall-plush-atlas.png",
@@ -265,28 +355,28 @@
     },
     {
       "path": "game/dist/dotling.js",
-      "bytes": 594,
-      "sha256": "140085ebdf006ff60ba834f22618330a35e3feea391d9a5b3bb03f0bd7b10124"
+      "bytes": 1869,
+      "sha256": "30c19afbacea360e9aa9b602ca7eefaf224c1bc2681d47c9beba1be59882a4bf"
     },
     {
       "path": "game/dist/engine.js",
-      "bytes": 4733,
-      "sha256": "26e6919cb11c14b585dd94259299e6e9e310a3d4e4fbc4123b3a3313e321e187"
+      "bytes": 6417,
+      "sha256": "d16764176131677661e7d440889c2ac4d3da2cc9cd7c5724c2a6a8d3cc795867"
     },
     {
       "path": "game/dist/gameplay.js",
-      "bytes": 996,
-      "sha256": "579c0390005e4b931353ff63aea25529b897130e086b7eea135983efa755c781"
+      "bytes": 2205,
+      "sha256": "df91c583bd40f45f5635e7b3a238eae5a528cac3ee6ed008756183067f6fa586"
     },
     {
       "path": "game/dist/index.html",
-      "bytes": 5517,
-      "sha256": "51e508d10b98e108da0b066b6acac0542f7e203ad44501ba348625be42669951"
+      "bytes": 6700,
+      "sha256": "4233b90cd306df68438dbfc2cd50140210dd06a0269d7767cbcd8cd36d1ba986"
     },
     {
       "path": "game/dist/leaderboard-client.js",
-      "bytes": 1701,
-      "sha256": "4fab31f54be2e918633947c97e699772e3846a5571ae57e9e7c310c988dfe254"
+      "bytes": 1901,
+      "sha256": "3b650230e0755e89ce62e793f66cd005cf92fd4f2cbc6a71a4f81d36eb3a9f9c"
     },
     {
       "path": "game/dist/little-orbit.mp3",
@@ -295,38 +385,43 @@
     },
     {
       "path": "game/dist/main.js",
-      "bytes": 30507,
-      "sha256": "b461a7c862ed52668ba6eb9a80ef5100ecd4263b71bfd68b3c231de7f9d2d933"
+      "bytes": 46954,
+      "sha256": "bf685b09f108cfce6853cf857ad48a91430c38e4ed4f1532e960dcb1e4fd940c"
     },
     {
       "path": "game/dist/physics.js",
-      "bytes": 3723,
-      "sha256": "4080ea512f528b3bd838c59099673e20a9404da8a48bbdf0c8c3b521d2951a85"
+      "bytes": 5440,
+      "sha256": "e09b12bfc3227177afd7fde6439250f78ef48ea75b91869ccadeaaba4f128ca3"
     },
     {
       "path": "game/dist/progress.js",
-      "bytes": 1191,
-      "sha256": "687fde3352d0c5eb8191a18595fdb196b2ab3ceff7c81e28e936ee565f0495c5"
+      "bytes": 3540,
+      "sha256": "02510367041dbc21aa54d667b9e0ebf17ea5dcf95c3e33066e606d0089cc15d7"
     },
     {
       "path": "game/dist/replay.js",
-      "bytes": 1068,
-      "sha256": "5fc8e4e1abc18e2b9178df542783bcfaa3ea673d92da8c036d325f08875d0f7b"
+      "bytes": 1847,
+      "sha256": "5b5559e7139f1152f8507c59b9b9c91148084ffca8923c92aa7ad7f9ddc8801d"
     },
     {
       "path": "game/dist/rooms.js",
-      "bytes": 1899,
-      "sha256": "d796da3b4fc30511bfe05fa6aded92d2574f4bbfc231dff87c0e1cd359885a18"
+      "bytes": 3411,
+      "sha256": "6f0e615324fc97cfb36be8d9fbdc5de1d003959532c3b4e97b2b3237a877e318"
     },
     {
       "path": "game/dist/server.js",
-      "bytes": 4832,
-      "sha256": "63371ac8901fb5a5d1002fe06f26c37e092b6fc31a77975ce3347fba76b7fff4"
+      "bytes": 6976,
+      "sha256": "54178e30b58e86246a29090b30fa16ec0cb79cd50ad8e40c5948b7e359b03d1e"
     },
     {
       "path": "game/dist/server/index.js",
-      "bytes": 16283,
-      "sha256": "ed75581bf2969843bd3a182e2927022a37a36557b2a9393c16eeea177acb776b"
+      "bytes": 40945,
+      "sha256": "555dbbb54d783fb98a2926d2d43d40083a183987265526b08f6ae2055386c27b"
+    },
+    {
+      "path": "game/dist/share.js",
+      "bytes": 2944,
+      "sha256": "4e99a9165aef6d272fc324beaceb7f2d1841c0f1f669ad62e74a406482c1edc4"
     },
     {
       "path": "game/dist/side-quest-entry.mp4",
@@ -335,8 +430,13 @@
     },
     {
       "path": "game/dist/style.css",
-      "bytes": 14938,
-      "sha256": "6154ddfbb556fa2ce726f89a85a74a5ed953f8fa53dc64fdf2e1183b721da3e3"
+      "bytes": 20235,
+      "sha256": "825ef94dbf0b37542cab8a48d24a19d8151040c9b2bec0967b7804f7a3386596"
+    },
+    {
+      "path": "game/dist/timer.js",
+      "bytes": 1424,
+      "sha256": "46d9e49a6a565334d3a7c406b030a843453453fef2f021c28c233d2f942a7d16"
     },
     {
       "path": "game/drizzle.config.ts",
@@ -349,29 +449,44 @@
       "sha256": "e0f169047b629c049fdab1a0185eefb9e5950ec5b9b52f10bd968f35e4fa681e"
     },
     {
+      "path": "game/drizzle/0001_nappy_scarlet_spider.sql",
+      "bytes": 1094,
+      "sha256": "b54fa1b24d528f26ce5029d1653c3a531b6f98628242eda413f8cc1ef3659e9b"
+    },
+    {
       "path": "game/drizzle/meta/0000_snapshot.json",
       "bytes": 2500,
       "sha256": "85193e846ed3c8b74358f93157ab8b7716ae16822ffdcd0b83584b96a6f80ac0"
     },
     {
+      "path": "game/drizzle/meta/0001_snapshot.json",
+      "bytes": 8249,
+      "sha256": "2ebd83b9eb382b9324ccb6aab14622075551c3fcda97bb314d65c5867d17e8dd"
+    },
+    {
       "path": "game/drizzle/meta/_journal.json",
-      "bytes": 204,
-      "sha256": "cbbd77663a6a3df1c8ebf04b31216ccf33a1b9814328db86bb63bb9faa77db29"
+      "bytes": 352,
+      "sha256": "1ade6d53f7d9ffa9c99b57bc003eb9db61b58b4700814ecdc1ac02272c8dce2c"
     },
     {
       "path": "game/package-lock.json",
-      "bytes": 25795,
-      "sha256": "0f7ec6f139a03b55e71bd2198868c1edec3e7294a511f1e5a61e2ddaac0034bf"
+      "bytes": 24967,
+      "sha256": "6779a5f5bd71f67ece70c3e1a374111853905f4a120f03d730f61ffb5d93ac22"
     },
     {
       "path": "game/package.json",
-      "bytes": 695,
-      "sha256": "90621d00b53c540a65494632e2642bee51bf1755bded0b6ec77d574eb43d26fa"
+      "bytes": 726,
+      "sha256": "5d73634255679ec4ddbf39dcfeb19d1b2adde5c8da82e57884661e141e7f5668"
     },
     {
       "path": "game/scripts/build.mjs",
-      "bytes": 1918,
-      "sha256": "c0b1d1f4ea835913838c144e900ef39a3b68e9f98fe894d693672f044f358eb8"
+      "bytes": 1981,
+      "sha256": "c1674b4a19f01f11828318bac6378e635ed641cb9f6f08e3c51c0369a10f89f5"
+    },
+    {
+      "path": "game/scripts/find-dailies.mjs",
+      "bytes": 4034,
+      "sha256": "47835b136ddbbc1ad2cd6cc1de1cdea750c7275b5f8c9e8f5253f833b0295299"
     },
     {
       "path": "game/scripts/local-d1.mjs",
@@ -379,19 +494,54 @@
       "sha256": "e1a428da4455d5bef7e8ef1405b5d5a5b51f6936a509579ce86b8f37760d7f7f"
     },
     {
+      "path": "game/scripts/retune-dailies.mjs",
+      "bytes": 1517,
+      "sha256": "5914defadd75aa05d1d59a623d17c0ed58fc1b825d62e1096ee4f22a84098c6b"
+    },
+    {
       "path": "game/scripts/serve.mjs",
-      "bytes": 2701,
-      "sha256": "978b52958721cb4af8daa57c0bf70f49c84f98f2b563de9ce3df156f5c14b213"
+      "bytes": 2700,
+      "sha256": "40883b177018d48109254997713e696b550d2362b627e8feb5e6801fcedf1752"
+    },
+    {
+      "path": "game/src/account-server.ts",
+      "bytes": 2753,
+      "sha256": "1f97a3f6755ae63f3ee74f58fd295e84f1793b6ba841132b1f49dcc4a778d3e2"
+    },
+    {
+      "path": "game/src/account-ui.ts",
+      "bytes": 4358,
+      "sha256": "93e5ec6788b71f22c7b8fa3de269e673c83838255c8157dc3a4b7fc1869ccf25"
+    },
+    {
+      "path": "game/src/account.ts",
+      "bytes": 1672,
+      "sha256": "b410a6447f31a3e7dededb945d9411877d33dde4ebe2316138faf1f8fb3f99aa"
     },
     {
       "path": "game/src/audio.ts",
-      "bytes": 9669,
-      "sha256": "88d542c94bd3a9b28a7e26b54735f82e6d2861a46eaa850a369c0c917ed087c2"
+      "bytes": 9611,
+      "sha256": "88a86a62c235b1ecc92e2b06d705f51fd7ddf9c9ee445812965f5f95348282c3"
+    },
+    {
+      "path": "game/src/clock-server.ts",
+      "bytes": 4880,
+      "sha256": "920dba577d85399645b3876cf877f9b83037b9c1fe68d40d6d82055682d1c98e"
+    },
+    {
+      "path": "game/src/daily-table.ts",
+      "bytes": 3157,
+      "sha256": "2f3b7e5fb5a193dd3254369f62f830507926eb071f5a6c4d586e5e49071f8a6c"
+    },
+    {
+      "path": "game/src/daily.ts",
+      "bytes": 4710,
+      "sha256": "c26ad35208541e696798450609ea18c18f9463d5aa4e993bf0021276459db422"
     },
     {
       "path": "game/src/database.ts",
-      "bytes": 2657,
-      "sha256": "4526288ebb0391cc3cbaf7d40e316a2e94c586a85878266d1ac8aea9aa0ce3ae"
+      "bytes": 2719,
+      "sha256": "9db077ead4cf8076ae1ad7078b06a91c494563e4f653e66469d98578e461a2c2"
     },
     {
       "path": "game/src/dotfall-plush-atlas.png",
@@ -400,28 +550,28 @@
     },
     {
       "path": "game/src/dotling.ts",
-      "bytes": 634,
-      "sha256": "a9e971696af1bbae50b7fab0c9ddcb4e6e6152807dc887a519ebcb2677cf8c29"
+      "bytes": 2024,
+      "sha256": "a25d2ccb6dfc789a57b0b120d23feb296c3a33672a0c7e4881446dcd5c28cce1"
     },
     {
       "path": "game/src/engine.ts",
-      "bytes": 5269,
-      "sha256": "4b0c2278d80f27b955803e94f535edec03276c2f51895f8dcbe65441ee0aef2e"
+      "bytes": 7254,
+      "sha256": "470121379311aca57390c54605365f305ef6eedff40895c6dbc2a84cb3cd89af"
     },
     {
       "path": "game/src/gameplay.ts",
-      "bytes": 971,
-      "sha256": "259daa1bb7a95fd29420ac5aa664ab8fa8d341579b226c82bfbe00c46e58a27c"
+      "bytes": 2044,
+      "sha256": "a1657a3edcba51e6691766dd9ff1aeea239ca1876cf5dc92d2397b7f5c0b55b1"
     },
     {
       "path": "game/src/index.html",
-      "bytes": 5517,
-      "sha256": "51e508d10b98e108da0b066b6acac0542f7e203ad44501ba348625be42669951"
+      "bytes": 6700,
+      "sha256": "4233b90cd306df68438dbfc2cd50140210dd06a0269d7767cbcd8cd36d1ba986"
     },
     {
       "path": "game/src/leaderboard-client.ts",
-      "bytes": 2030,
-      "sha256": "2a7935badec96137f8fab3c190450fd80a73fc122c8b5a721d4b230a80020665"
+      "bytes": 2452,
+      "sha256": "3379eda51916e19dc262e810ebd5d44d42898f823909a078f0d22330666f4b6a"
     },
     {
       "path": "game/src/little-orbit.mp3",
@@ -430,33 +580,38 @@
     },
     {
       "path": "game/src/main.ts",
-      "bytes": 26934,
-      "sha256": "58504d35292f04abb52261e363332fb64c23080050190cb8f8c65a1cbd1f5b71"
+      "bytes": 40864,
+      "sha256": "73e6283dc7fbac848d49878fd4d80f856a1b007b8b457e37126351259d8073de"
     },
     {
       "path": "game/src/physics.ts",
-      "bytes": 2906,
-      "sha256": "34801d03e15f51745695e8cd4ec9556f63384514db3707f35fa97bbf225c5500"
+      "bytes": 4911,
+      "sha256": "2052b769ad6d362739d92cee299a3ddf85b1ed0e4fc5471ac922d7e3ba685be0"
     },
     {
       "path": "game/src/progress.ts",
-      "bytes": 1190,
-      "sha256": "a08b3c53e138ae336ee8247165cfd49cedf78e0bfcfb3cf78f53f79ba5bbc0b2"
+      "bytes": 3488,
+      "sha256": "d4b254d959c9e1841e174311d5eebd5dacffe0c330d974ee2c714a99b86b52bc"
     },
     {
       "path": "game/src/replay.ts",
-      "bytes": 1092,
-      "sha256": "048e1d403e2f94151d7c503562abac5ceaaaf6fec0c3e15054be6be6f2c5f749"
+      "bytes": 1868,
+      "sha256": "400f888bc99b73e531fde932b378ca4032dbd21ab1628d2ae69b7164ee886f33"
     },
     {
       "path": "game/src/rooms.ts",
-      "bytes": 1862,
-      "sha256": "02166ed139d7f8a43261afa69db730da1952dc830a423209d76adbb80d133cf4"
+      "bytes": 3570,
+      "sha256": "7cd68f00ba7a2dc53c00cb4152b3a8de93812d4f63881001b89051a5c98a5c7a"
     },
     {
       "path": "game/src/server.ts",
-      "bytes": 3939,
-      "sha256": "ccfa60ca6f34dd00eca819b7d27590f37f8c05073480122427c757896231e45a"
+      "bytes": 5581,
+      "sha256": "4db13f079920927810bd838550531b85cf43b2a76b8ae281a514c79079e5c194"
+    },
+    {
+      "path": "game/src/share.ts",
+      "bytes": 2735,
+      "sha256": "125e6ce01da4b3c5e0c7da4f3ff1948e89b9dca17ce6ab4c9cfddecc7385f38b"
     },
     {
       "path": "game/src/side-quest-entry.mp4",
@@ -465,83 +620,113 @@
     },
     {
       "path": "game/src/style.css",
-      "bytes": 14938,
-      "sha256": "6154ddfbb556fa2ce726f89a85a74a5ed953f8fa53dc64fdf2e1183b721da3e3"
+      "bytes": 20235,
+      "sha256": "825ef94dbf0b37542cab8a48d24a19d8151040c9b2bec0967b7804f7a3386596"
+    },
+    {
+      "path": "game/src/timer.ts",
+      "bytes": 1244,
+      "sha256": "491fa03c9b9a009604b53d975223b4cbbfa8817ffb88a17d851fabbb98a3fce2"
+    },
+    {
+      "path": "game/tests/account-browser-check.mjs",
+      "bytes": 5310,
+      "sha256": "94a20c7793e878ecda9bd208351c1acadba7293418a3a61bc7f9b51fd5f3bf6a"
+    },
+    {
+      "path": "game/tests/account-timer.test.mjs",
+      "bytes": 7413,
+      "sha256": "12fe48fbc00ee7fa8ac1bb0eb382f1249d637708fcc70bb5bb431cd612ddb824"
     },
     {
       "path": "game/tests/audio-check.mjs",
-      "bytes": 3833,
-      "sha256": "fad6b276b10ae9a3401f36077bc4dc8da7d3e651252663218a1ef2b89cdd2ce5"
+      "bytes": 3818,
+      "sha256": "da0b9bb8988f17126618f2a25736e61e1ef86a828a7399d9476025ba8153b557"
     },
     {
       "path": "game/tests/browser-helpers.mjs",
-      "bytes": 2701,
-      "sha256": "a0b46caadbea8e3098e42759a48f827ba17269db560f06510efb107af001f24e"
+      "bytes": 3801,
+      "sha256": "5a2dc61dd8c4f484d1669eb1330496bb382284d5445f9b313b5d137498a818fb"
     },
     {
       "path": "game/tests/browser-smoke.mjs",
-      "bytes": 7969,
-      "sha256": "d896df9a09a8aa3e1f6e1c543226fded84715f002afd00361a4d01c99485f32f"
+      "bytes": 10094,
+      "sha256": "c360b72e13818f051c72c4ed7e63eb6e528d9f5fbd30ac4650b113d684cf42a9"
+    },
+    {
+      "path": "game/tests/daily-routes.json",
+      "bytes": 7685,
+      "sha256": "b6e25dbfd9f8575066dd598fb543b50d176680b51d45de2677fac5dbf785b5de"
     },
     {
       "path": "game/tests/engine.test.mjs",
-      "bytes": 4026,
-      "sha256": "327d8e4ee70e8984326cc780196b659ea1ba2fd78ca97945887bd9e29b43531a"
+      "bytes": 3978,
+      "sha256": "2b7e098857345ba02cd6b9f4978efe4acaea4bfc384568045d358530eb74631b"
     },
     {
       "path": "game/tests/gameplay.test.mjs",
-      "bytes": 1803,
-      "sha256": "6c86f40412eb7b7bae4f47165f63ca0195b5b1c4ab6c2e58397d4e78ef7f68ab"
+      "bytes": 2152,
+      "sha256": "1a930ae5a6ad570656682a76fb129bdb1efb2fc71fbd40fb9e30402c8974188d"
     },
     {
       "path": "game/tests/leaderboard.test.mjs",
-      "bytes": 7280,
-      "sha256": "ebc361053a289806e60bdc482d439ea7ca4fc5a65c823602c0cdb7ee598e7698"
+      "bytes": 9585,
+      "sha256": "202f86521ea2be2d04fd72ca1fd82448e23590fda64b639af92b23f9347ff928"
+    },
+    {
+      "path": "game/tests/modes.test.mjs",
+      "bytes": 9108,
+      "sha256": "8c0f38f9f0183a16cf58905073ffa0913b216e5fa0b8c3cbe9c55b35516904c8"
     },
     {
       "path": "game/tests/music-toggle-check.mjs",
-      "bytes": 5147,
-      "sha256": "d1af4b9236b27d09d8f5e8f6fbb175d68e62b81e9d6a774950467dd2087be720"
+      "bytes": 5122,
+      "sha256": "044502073aab0694e7c2ca368a00673f49641d167ff44a9af76aa2e20cc03a70"
     },
     {
       "path": "game/tests/physics.test.mjs",
-      "bytes": 2349,
-      "sha256": "93feedf2d4a7b2b69e3751ed1629ecfec3c954c9b1037d116cf5476e80aa5a7d"
+      "bytes": 4811,
+      "sha256": "d58aee4dabeb380340668899b82aba93d0cb32e5baf44683f1692f67d134f8b3"
     },
     {
       "path": "game/tests/review-check.mjs",
-      "bytes": 3223,
-      "sha256": "d721eef64c3363f47b3616ad3f1d829b3d54414c08656c84e2fde68b9d9790f7"
+      "bytes": 3180,
+      "sha256": "46f222628a9c31b0ce19ddb774b86e240c9fabe4491f44ddf20ce5f49dba263a"
     },
     {
       "path": "game/tests/room-routes.json",
-      "bytes": 2313,
-      "sha256": "f288f9e5c2f12d97f441b864b028d01ede1e123e3c23342c8e80ac35ac4289d2"
+      "bytes": 4891,
+      "sha256": "b8391c82483c371ecf32416d9f120488b21fd1621fc1208e3b7edcfbc2b96baa"
     },
     {
       "path": "game/tests/rooms-browser-check.mjs",
-      "bytes": 9957,
-      "sha256": "c40408bd9a6c4f8eeb4d9267c82b76ad651ab238a2f96ab4f3683b5caf5b3649"
+      "bytes": 14599,
+      "sha256": "1fd98c318bd3441d4fed99711453f6498fb34df38b387e1feeee17d286b4dbd5"
     },
     {
       "path": "game/tests/rooms.test.mjs",
-      "bytes": 2721,
-      "sha256": "45307473d1126d4d1d45218f9f6edbac7f2887a3a322e7285b726366516eeb4b"
+      "bytes": 4132,
+      "sha256": "bbad897da0d205aed2060fb6e0d7266ec9c433eb1490d6cba7d8777edf1e53d8"
+    },
+    {
+      "path": "game/tests/tickets.mjs",
+      "bytes": 836,
+      "sha256": "98285a59f53ad68be8f6223a0d920c42d4398a7a5b44e39eeabdf8aa27ae68ce"
     },
     {
       "path": "game/tsconfig.json",
-      "bytes": 227,
-      "sha256": "4e08da7426e201ee2f899a630b70b74f4a5110d64aaf1e44db269568ceb3401c"
+      "bytes": 226,
+      "sha256": "7864e57b203d99af2a8b1942f71abaa854d9d5c62421690eebee60a1c6389e96"
     },
     {
       "path": "references/Dotfall_Build_Prompt_v2.txt",
-      "bytes": 10969,
-      "sha256": "c24ec41614cae4ce2baca8409c470e568af96e1423da79b5453be3b10ae3014f"
+      "bytes": 10768,
+      "sha256": "d7c7c0763fa870a97684f3c9a7f265f9467313bc71818a2d32f5fe9175dfb852"
     },
     {
       "path": "references/Dotfall_Codex_Handoff_v2.md",
-      "bytes": 26758,
-      "sha256": "b5d68965742dd9b503290b8a9f9be6a136e5a6f5907a439ba294fc05c2abec55"
+      "bytes": 26234,
+      "sha256": "4944409dd241291f52adeea08736dec7892ba9ee9b6d9c9309ab287e863c4047"
     },
     {
       "path": "references/Original_User_Request.txt",
@@ -550,18 +735,18 @@
     },
     {
       "path": "references/README.md",
-      "bytes": 401,
-      "sha256": "85fa676b093f9454143c54bbb87ab35321c168ce20793724c132ad291eed7a3c"
+      "bytes": 398,
+      "sha256": "de64d1d6b39aab9e695a0603753521193e33ec6325138e1b2cf99d543bc7e9de"
     },
     {
       "path": "submission/RECEIPTS.md",
-      "bytes": 666,
-      "sha256": "19ed864a24f7df5f9f26a65078279a1cfe3aaa5f7fc522f248d11cf719f60699"
+      "bytes": 648,
+      "sha256": "4555ffe42af42f305bb0c14c47b03b73acf8a9ac9a2b35d1367891122723f988"
     },
     {
       "path": "tools/verify-package.py",
-      "bytes": 515,
-      "sha256": "f3225e51caec9dab6ff3eca7fac79fec04632552b62a23ca19631c83bd6db180"
+      "bytes": 503,
+      "sha256": "6454d6677fa070f4b1bba36c29c8928b8936e0e08c21902d5bc183865b997e15"
     },
     {
       "path": "video/Dotfall_Side_Quest_Entry_29s.mp4",
@@ -575,28 +760,28 @@
     },
     {
       "path": "video/Post_to_X_and_Submit.md",
-      "bytes": 1767,
-      "sha256": "ef7833aa9c74cb74c45fc5c738e5e550902f885119216c393ee0ec27c930d839"
+      "bytes": 1737,
+      "sha256": "eaf8253f5c10decfd478649391dd9d483b5f70afd00fd5309c948fd904d2ace3"
     },
     {
       "path": "video/READ_ME.txt",
-      "bytes": 1979,
-      "sha256": "51b50ea5bec46ad1067f0f35fe67794a00d1ba9167552afdd1468055069891ac"
+      "bytes": 1960,
+      "sha256": "5f3f30231a392c09c4725661cfc92f2f6dbb4b9411e4578d65d966d8e39d9fb8"
     },
     {
       "path": "video/REBUILD.md",
-      "bytes": 1636,
-      "sha256": "cdd7b2da043c55fc24655ba29fbb23beca17a5156b3c733f7fdb9995d540660e"
+      "bytes": 1617,
+      "sha256": "2de640a9deec4a54a4477591fe366736b6135f5af7ad41c623deebf9cc1b461e"
     },
     {
       "path": "video/X_composer_link.txt",
-      "bytes": 347,
-      "sha256": "9f75bb33b6e3bfaf7add4bf640b03afa7ac6bcd0cd1e8ae409baa37d329a1b92"
+      "bytes": 346,
+      "sha256": "53b1805dd76763c2990c05185e1b8ef8d2e4378c5e31d16f6a60ac1daf41a640"
     },
     {
       "path": "video/YouTube_description.txt",
-      "bytes": 883,
-      "sha256": "aa6061fa356ddaf83efb911738c1cadb728f831415c70e29dc842df7a0fbabbe"
+      "bytes": 872,
+      "sha256": "850539873b6edfe7a5c37a83ac7a5064a110f0cfa206346ac33bf0cf7c571ff2"
     },
     {
       "path": "video/YouTube_thumbnail.jpg",
@@ -610,23 +795,23 @@
     },
     {
       "path": "video/caption.txt",
-      "bytes": 883,
-      "sha256": "aa6061fa356ddaf83efb911738c1cadb728f831415c70e29dc842df7a0fbabbe"
+      "bytes": 872,
+      "sha256": "850539873b6edfe7a5c37a83ac7a5064a110f0cfa206346ac33bf0cf7c571ff2"
     },
     {
       "path": "video/download-tts-assets.py",
-      "bytes": 703,
-      "sha256": "a5ef2a3d85364ad40b9408142c4667c47fce2c5eaa9ef8490e666c98bd957757"
+      "bytes": 691,
+      "sha256": "3db0f57cd93209d6dea5c0d23d090650ca8d68abd37ead050cf44a5598307a1c"
     },
     {
       "path": "video/entry-caption.txt",
-      "bytes": 297,
-      "sha256": "429356631fdbe3f2249eba99e79180efcdc4c365ce007f5b9a0f556c46e8d7f7"
+      "bytes": 293,
+      "sha256": "ff4698aa96110ce823243ca7e8f726c24086db8248e4269cc6dc110b6d43194a"
     },
     {
       "path": "video/entry-captions.srt",
-      "bytes": 585,
-      "sha256": "cdfc26120680709f5d7674c0e00a741c0a0ad98f1c4de385f0e61f7e7e1ea64c"
+      "bytes": 562,
+      "sha256": "f3aed170c827a91a15e810ec8d4580f01187162851c2d27fef3c39fe78dfa209"
     },
     {
       "path": "video/entry-contact-sheet.png",
@@ -675,8 +860,8 @@
     },
     {
       "path": "video/entry-overlays.txt",
-      "bytes": 504,
-      "sha256": "ac4095c9343b0e174f61396064377bad8452ba63469fc8d365519750ceb99e58"
+      "bytes": 491,
+      "sha256": "e834494b5d27b48cb0bee94a5a3f207fd87f36f4bdf9a9dc9dc88b03f9e5b760"
     },
     {
       "path": "video/entry-review-0.png",
@@ -700,13 +885,13 @@
     },
     {
       "path": "video/entry-timeline-raw.json",
-      "bytes": 1701,
-      "sha256": "ba177025891126110bb5026747f9bb821b157da5671e2adfd5f32e3a7e8223da"
+      "bytes": 1649,
+      "sha256": "95b453489435e9c08da5c3e10c5d74db98fefda432142817b7469b6280726166"
     },
     {
       "path": "video/entry-timeline.json",
-      "bytes": 1717,
-      "sha256": "33323c280ff134e46223c124296c4bb081746363479a3aea3a549338e184f280"
+      "bytes": 1665,
+      "sha256": "588be107627c5ada1b5db9fe551bdf95887608420ed4b9bd107bbe343122d780"
     },
     {
       "path": "video/fonts/DejaVuSans-Bold.ttf",
@@ -720,8 +905,8 @@
     },
     {
       "path": "video/fonts/LICENSE.txt",
-      "bytes": 3937,
-      "sha256": "baa2e5e5cdb29e9052bbe4e171b2feb4b3314116ef9032fe11bd874c803cc815"
+      "bytes": 3859,
+      "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9"
     },
     {
       "path": "video/gameplay-still.png",
@@ -735,73 +920,73 @@
     },
     {
       "path": "video/make-narration.py",
-      "bytes": 3732,
-      "sha256": "63144a83585ac84ce666c84cabffab600ded939fc29b8464b23cce5dac9352a6"
+      "bytes": 3670,
+      "sha256": "a121af76381f6598fa582968e5395f9df2a72be4e366f15a6b01fb6d36219fb8"
     },
     {
       "path": "video/record-gameplay.mjs",
-      "bytes": 4584,
-      "sha256": "1da6102bd1f5d6568e5604176cd52baaac4b79e86e0918d55d42f8916039b6f0"
+      "bytes": 4557,
+      "sha256": "29a23038c6630b5761730faaa12834a6891e0c6b11dacc2b9320b8ecfb44fbc4"
     },
     {
       "path": "video/recording-report.json",
-      "bytes": 642,
-      "sha256": "2320b29ba704f17eadb20b3a885553c078d76fea4d2c8c35270045c759ec49f7"
+      "bytes": 598,
+      "sha256": "ddadb1de6cb5a8a2f9a99410bb71e0186b186e9c4d9f2768211ae2b52b1446c2"
     },
     {
       "path": "video/render-video.py",
-      "bytes": 6107,
-      "sha256": "872147aa22c2620819024afa94eb4e45c39b0440722a314763bb1e0fd14e9c6a"
+      "bytes": 6020,
+      "sha256": "4ac9ce8bb4c961dada6bf290a2091aaeb210f94c302796cc14e0a8f99d4e9787"
     },
     {
       "path": "video/requirements.txt",
-      "bytes": 67,
-      "sha256": "f8c41f9ed2438050efc1447fdbaf5609a92cd229517ab5cdb800d6d2cca217f9"
+      "bytes": 63,
+      "sha256": "5145d46a8fb3e1092fcd36bf7bdda9f76a841932b207f8fc5a528d3778932a7c"
     },
     {
       "path": "video/source/cloud-originals/make-narration.py",
-      "bytes": 3708,
-      "sha256": "44a2b89dddbd42051058dc218af6bf7d2240e0045bc5532f4b7a08c16285363e"
+      "bytes": 3646,
+      "sha256": "815704bbff93179761adbd335fb776259696ddbc44734f03161d96c807e47fed"
     },
     {
       "path": "video/source/cloud-originals/record-gameplay.mjs",
-      "bytes": 4584,
-      "sha256": "1da6102bd1f5d6568e5604176cd52baaac4b79e86e0918d55d42f8916039b6f0"
+      "bytes": 4557,
+      "sha256": "29a23038c6630b5761730faaa12834a6891e0c6b11dacc2b9320b8ecfb44fbc4"
     },
     {
       "path": "video/source/cloud-originals/render-video.py",
-      "bytes": 6144,
-      "sha256": "63b385c9e28fec0c7232e5c3120fef3bc7cafa99cfaf521702ce0138d9b3b46a"
+      "bytes": 6057,
+      "sha256": "792615beeabfb3c09b1efdc31c85cfbdbff988704159382d1913647d70edd423"
     },
     {
       "path": "video/source/cloud-originals/verify-video.py",
-      "bytes": 3735,
-      "sha256": "14e945c4decf3370530d0c650cc43cbdd00c5d0425ec14b4c8734b48cacd8748"
+      "bytes": 3708,
+      "sha256": "9ffcfed5c1eeb32fb5cc78abbf88319a5da6602b3943afc62e1dc2931788cdef"
     },
     {
       "path": "video/story.md",
-      "bytes": 964,
-      "sha256": "967811258ac3ccf321551a19fffe99df3af76fe5c22228ed76a551a36ba5a014"
+      "bytes": 949,
+      "sha256": "5e71b1aa144f5c42bcc157e91cab3e6025ce438ea03fc55de270420427922659"
     },
     {
       "path": "video/submission-status.json",
-      "bytes": 2788,
-      "sha256": "e1dede1790242cf58fa1770273f4e08c97dad5e60618be39a8db77acab03bffd"
+      "bytes": 2733,
+      "sha256": "7e8250e0c5db49d5c752a41d43a332e224902c38047df2a3c574fdebb84a2c28"
     },
     {
       "path": "video/tts-assets.json",
-      "bytes": 536,
-      "sha256": "11884b5624f0b51995db6d9a0b3e6368f53a73fb033ae517ecfc4f98aa0378f7"
+      "bytes": 522,
+      "sha256": "37ca1fb339b129cc5e1b9c1bd7c5ab81803ee30ee7626688eb486a49c085c462"
     },
     {
       "path": "video/verify-video.py",
-      "bytes": 3750,
-      "sha256": "5ebd0d17c5f9effa24635c0dc5ab2fd78df64b76cb7538bea7326194f8bcc988"
+      "bytes": 3723,
+      "sha256": "6590b75df7fe4f402b554bbcbb50b0f19df16ef4dc43710f6adf6b0d76bede4d"
     },
     {
       "path": "video/video-verification.json",
-      "bytes": 1919,
-      "sha256": "46c6c8272c930eb91ddc66d7205b1a690ceab3a391beaf64208bfb0197b4b04d"
+      "bytes": 1863,
+      "sha256": "e224060147d2e4477b6af813a7a36c86a7b8cb3f26ef200040793362dc273a4d"
     },
     {
       "path": "video/voice-assets-v1.json",
@@ -815,8 +1000,8 @@
     },
     {
       "path": "video/youtube-captions.srt",
-      "bytes": 1404,
-      "sha256": "925f17d58f4a042e4e75f6a37ec44a6d8afdaa70f2b5dbf08152dfea57001e06"
+      "bytes": 1353,
+      "sha256": "ff0e1608af03b6ee31ab91ded5599f30067772da4c41b7cab839bc445cb71d45"
     },
     {
       "path": "video/youtube-contact-sheet.png",
@@ -900,8 +1085,8 @@
     },
     {
       "path": "video/youtube-overlays.txt",
-      "bytes": 1057,
-      "sha256": "8f5a6be6aa55ee9aa7252dac2397d75acf58ca904d563af7192461a43a6fb49d"
+      "bytes": 1030,
+      "sha256": "aea13aa68b6c331fa88371277db6b5523a4b1060be84bf861b2d3e941387ebdf"
     },
     {
       "path": "video/youtube-review-0.png",
@@ -925,18 +1110,18 @@
     },
     {
       "path": "video/youtube-timeline-raw.json",
-      "bytes": 3776,
-      "sha256": "15f8e3b9595abf55a1b39cab4e718e3e606ff73d07eea189e26d99f9819c76b7"
+      "bytes": 3668,
+      "sha256": "974357b13b97faa733ee9f8211f6a6e1ca607d53cc094954bfa515b98cab810d"
     },
     {
       "path": "video/youtube-timeline.json",
-      "bytes": 3776,
-      "sha256": "b6b5174a928b411b286db4865402a6ebc10b8828d81c5f8820576c8217c3350c"
+      "bytes": 3668,
+      "sha256": "7f919b32a500bedbf2d09b89322f9b7b26946de3b8f45eaf1a6dc2cb119c99b1"
     },
     {
       "path": "video/youtube-title.txt",
-      "bytes": 62,
-      "sha256": "df8a3d6d1719a24646ecafeb6bcc2208482c995169fc73ab18bced693c2b9f2a"
+      "bytes": 61,
+      "sha256": "3724f2dc038393b1e9ced8b3f7928e74971caa5083b7f9757510f66f4b47506d"
     }
   ]
 }

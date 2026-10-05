@@ -2,7 +2,7 @@ import { RULES_VERSION } from './gameplay.js';
 import { recordRoom } from './replay.js';
 export const PENDING_KEY = 'dotfall.pending-win.v2';
 async function leaderboardRequest(path, options = {}) {
-    const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options });
+    const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000), ...options });
     const data = await response.json();
     if (!response.ok)
         throw Error(typeof data.error === 'string' ? data.error : 'Leaderboard unavailable. Please try again.');
@@ -32,3 +32,6 @@ export function forgetWin(storage) { try {
     storage.removeItem(PENDING_KEY);
 }
 catch { } }
+export const getProfile = () => leaderboardRequest('/api/profile');
+export const putProfile = (progress) => leaderboardRequest('/api/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(progress) });
+export const clockRequest = (data) => leaderboardRequest('/api/clock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });

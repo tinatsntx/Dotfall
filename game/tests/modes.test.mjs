@@ -85,7 +85,7 @@ test('daily wins build a streak, endless keeps its best, and lifetime stars add 
  assert.deepEqual(readProgress({getItem(){return JSON.stringify({daily:{'not-a-date':3,'2026-10-05':9},streak:{last:'x',count:5},endless:-4,wear:{hat:7}});}}),emptyProgress());
 });
 test('rewards start free and cost more stars each, hats draw on the cast, and results read cleanly',()=>{
- for(const list of [HATS,CABINETS]){assert.equal(list[0].stars,0);for(let i=1;i<list.length;i++)assert(list[i].stars>list[i-1].stars);}
+ for(const list of [HATS.filter(r=>!r.accountOnly),CABINETS.filter(r=>!r.accountOnly)]){assert.equal(list[0].stars,0);for(let i=1;i<list.length;i++)assert(list[i].stars>list[i-1].stars);}
  const bare=dotling('R');wearHat('crown');const crowned=dotling('R');wearHat('nonsense');assert.equal(dotling('R'),bare);assert(crowned.length>bare.length);
  assert.equal(resultText({title:'The Daily Room · 2026-10-05',detail:'6 shots left',stars:2,score:640,marks:'●◎✦'},'https://example.test'),'DOTFALL · The Daily Room · 2026-10-05\n★★☆ 640 points · 6 shots left\n●◎✦\nhttps://example.test');
  assert.equal(resultText({title:'The Endless Room',detail:'31 shots',stars:0,score:900,marks:''},''),'DOTFALL · The Endless Room\n900 points · 31 shots');

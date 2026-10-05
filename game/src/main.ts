@@ -4,7 +4,9 @@ import {fireShot,ringPulls,RULES_VERSION,RING_BONUS} from './gameplay.js';
 import {ROOMS,earnedStars,bumpersAt,ringAt,type Room} from './rooms.js';
 import {dailyRoom,endlessRoom,localDate,dailyDate} from './daily.js';
 import {readProgress,saveWin,store,unlocked,lifetimeStars,liveStreak,emptyProgress,type Progress} from './progress.js';
-import {getSession,getBoard,submitWin,deleteMyScores,rememberWin,pendingWin,forgetWin,type Session,type BoardResponse} from './leaderboard-client.js';
+import {getSession,getBoard,submitWin,deleteMyScores,rememberWin,pendingWin,forgetWin,clockRequest,type Session,type BoardResponse} from './leaderboard-client.js';
+import {AccountUI} from './account-ui.js';
+import {AimClock,timeTarget,withinTime,formatTime} from './timer.js';
 import type {WinRecord} from './replay.js';
 import {dotling,wearHat,NAMES,HATS,CABINETS,type Reward} from './dotling.js';
 import {shareResult,resultText,drawCard,type Result} from './share.js';
@@ -19,9 +21,33 @@ let drag:{id:number;startY:number;dy:number;previous:Aim}|null=null;
 let bands:PullBand[]=[],ringShots:number[]=[],bandKey='';
 // The shot whose bumpers, ring and gauge are on screen; it trails round.shots while a dot is in flight.
 let shownShot=0,shotLog:string[]=[];
+const account=new AccountUI({get:()=>progress,set:p=>{progress=p;},changed:()=>{dress();renderRooms();renderWardrobe();render();}});
+const aimClock=new AimClock();let clockStarted=false,roundClockId:string|null=null,clockOpening:Promise<void>|null=null,clockFailed=false;
+function beginClock(remote=true){
+ if(clockStarted||timeTarget(room)===null)return;clockStarted=true;aimClock.start();
+ if(!remote)return;
+ const id=crypto.randomUUID(),token=epoch;roundClockId=id;
+ clockOpening=clockRequest({action:'start',id,roomId:room.id}).then(r=>{if(token===epoch&&!r.valid)clockFailed=true;}).catch(()=>{if(token===epoch)clockFailed=true;});
+}
+async function pauseClock(power:number,sequence:number,token:number){
+ aimClock.pause();if(clockOpening)await clockOpening;
+ if(token!==epoch||!roundClockId||clockFailed)return;
+ try{const r=await clockRequest({action:'pause',id:roundClockId,power,sequence});if(token===epoch){aimClock.minimum(r.elapsedMs);if(!r.valid)clockFailed=true;}}catch{if(token===epoch)clockFailed=true;}
+}
+async function resumeClock(token:number){
+ if(token!==epoch||!clockStarted)return;
+ if(roundClockId&&!clockFailed)try{const r=await clockRequest({action:'resume',id:roundClockId,sequence:round.shots});if(token===epoch&&!r.valid)clockFailed=true;}catch{if(token===epoch)clockFailed=true;}
+ if(token===epoch)aimClock.start();
+}
+function drawTimer(){
+ const target=timeTarget(room),elapsed=aimClock.elapsed(),timer=el('timer-left');
+ timer.textContent=target===null?'Open':elapsed>target?'Overtime':formatTime(target-elapsed);
+ timer.parentElement?.classList.toggle('expired',target!==null&&elapsed>target);
+ timer.setAttribute('aria-label',target===null?'Endless has no time limit':`Aiming ${formatTime(elapsed)} of ${formatTime(target)}. ${clockStarted?'':'Starts on your first pull.'}`);
+}
 const newSeed=()=>Math.floor(Math.random()*2**31);
 const mode=()=>room.endless?'endless':dailyDate(room.id)?'daily':'rooms';
-const earned=(reward:Reward)=>lifetimeStars(progress)>=reward.stars;
+const earned=(reward:Reward)=>(!reward.accountOnly||account.member)&&lifetimeStars(progress)>=reward.stars;
 // Only rewards that have been earned are ever shown, whatever storage says.
 function dress(){const hat=HATS.find(h=>h.id===progress.wear.hat),cabinet=CABINETS.find(c=>c.id===progress.wear.cabinet);wearHat(hat&&earned(hat)?hat.id:'none');el('arena').dataset.theme=cabinet&&earned(cabinet)?cabinet.id:'lavender';}
 function buzz(pattern:number|number[]){if(audio.effects&&!reduced.matches)try{navigator.vibrate?.(pattern);}catch{}}
@@ -31,14 +57,14 @@ const audio=new GameAudio((message,needsGesture)=>{el('audio-note').textContent=
 function delay(ms:number,token:number){return new Promise<boolean>(resolve=>{const id=setTimeout(()=>{waits.delete(id);resolve(token===epoch);},reduced.matches?40:ms);waits.set(id,resolve);});}
 function interactive(){return (phase==='ready'||phase==='aiming')&&round.outcome==='playing';}
 function say(message:string){el('message').textContent=message;}
-function summary(){return{room:{id:room.id,name:room.name,shotBudget:room.shots,goals:{...room.goals},seed:room.endless?.seed??null},mode:mode(),ring:ringAt(room,shownShot),lifetimeStars:lifetimeStars(progress),streak:liveStreak(progress,localDate()),endlessBest:progress.endless,rulesVersion:RULES_VERSION,assisted,phase,started,aim:{...aim},shotsUsed:round.shots,shotsRemaining:room.shots-round.shots,score:shownScore,collected:{...shownCollected},outcome:round.outcome,board:visible.map(c=>[...c]),reserveCursors:[...round.cursors],lastFlight:lastFlight?{column:lastFlight.column===null?null:lastFlight.column+1,reason:lastFlight.reason,rebounds:lastFlight.rebounds,bumperHits:lastFlight.collisions.filter(c=>c.target==='bumper').length}:null,audio:audio.diagnostics()};}
+function summary(){return{timer:{elapsedMs:aimClock.elapsed(),targetMs:timeTarget(room),started:clockStarted},room:{id:room.id,name:room.name,shotBudget:room.shots,goals:{...room.goals},seed:room.endless?.seed??null},mode:mode(),ring:ringAt(room,shownShot),lifetimeStars:lifetimeStars(progress),streak:liveStreak(progress,localDate()),endlessBest:progress.endless,rulesVersion:RULES_VERSION,assisted,phase,started,aim:{...aim},shotsUsed:round.shots,shotsRemaining:room.shots-round.shots,score:shownScore,collected:{...shownCollected},outcome:round.outcome,board:visible.map(c=>[...c]),reserveCursors:[...round.cursors],lastFlight:lastFlight?{column:lastFlight.column===null?null:lastFlight.column+1,reason:lastFlight.reason,rebounds:lastFlight.rebounds,bumperHits:lastFlight.collisions.filter(c=>c.target==='bumper').length}:null,audio:audio.diagnostics()};}
 function showBoard(data:BoardResponse){
  const body=el('leaderboard-body');body.replaceChildren();
  for(const entry of data.top){const tr=document.createElement('tr');for(const value of [entry.rank,entry.name,entry.score,entry.shotsLeft]){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}body.append(tr);}
  el('board-note').textContent=data.top.length?'':'No verified scores yet. Yours could be first.';
 }
 async function loadBoard(){const token=++boardLoad,id=room.id,date=dailyDate(id);el('leaderboard-room').textContent=date?`${room.name} · ${date}`:room.name;el('leaderboard-left').textContent=room.endless?'Shots':'Left';el('leaderboard-body').replaceChildren();el('board-note').textContent='Loading scores…';try{const data=await getBoard(id);if(token===boardLoad)showBoard(data);}catch(e){if(token===boardLoad)el('board-note').textContent=e instanceof Error?e.message:'Leaderboard unavailable. You can still play.';}}
-function rankLine(data:BoardResponse){const best=data.personal;return best?`${data.newBest?'New best!':'Your best '+best.bestScore+' ·'} #${best.rank} of ${best.total}`:'Win verified.';}
+function rankLine(data:BoardResponse){if(data.ranked===false)return 'Saved in your history. Outside the time target or timing unavailable — not ranked.';const best=data.personal;return best?`${data.newBest?'New best!':'Your best '+best.bestScore+' ·'} #${best.rank} of ${best.total}`:'Win verified.';}
 function storedWin(){try{return pendingWin(localStorage);}catch{return null;}}
 function preserveWin(record:WinRecord){try{return rememberWin(localStorage,record);}catch{return false;}}
 function discardWin(){try{forgetWin(localStorage);}catch{}}
@@ -48,6 +74,7 @@ async function saveRecord(record:WinRecord){
  const token=epoch;const ranking=document.getElementById('win-ranking');if(currentWin===record&&ranking)ranking.textContent='Verifying your win…';
  (el('remove-score') as HTMLButtonElement).disabled=true;
  submission=(async()=>{try{const data=await submitWin(record);
+  if(data.profile&&session?.signedIn)account.apply(data.profile);
   if(JSON.stringify(storedWin())===JSON.stringify(record))discardWin();
   if(record.roomId===room.id){boardLoad++;showBoard(data);}else void loadBoard();
   if(token===epoch&&currentWin===record){el('win-ranking').textContent=rankLine(data);const retry=document.getElementById('retry-score');if(retry)retry.hidden=true;}
@@ -57,7 +84,7 @@ async function saveRecord(record:WinRecord){
 function rankFailure(message:string){const target=document.getElementById('win-ranking');if(!target)return;target.textContent=message;const retry=document.createElement('button');retry.id='retry-score';retry.className='quiet';retry.textContent='Retry score';target.append(document.createElement('br'),retry);bindButton('retry-score',()=>void initializeScores());}
 function rankWin(){
  const target=el('win-ranking');if(assisted){target.textContent='Played with ChatGPT — not ranked';return;}
- currentWin??={roomId:room.id,rulesVersion:RULES_VERSION,assisted:false,shots:shotRecord.map(a=>({...a})),...(room.endless?{seed:room.endless.seed}:{})};
+ currentWin??={roomId:room.id,rulesVersion:RULES_VERSION,assisted:false,shots:shotRecord.map(a=>({...a})),...(roundClockId?{clockId:roundClockId}:{}),...(room.endless?{seed:room.endless.seed}:{})};
  const saved=preserveWin(currentWin);
  if(session?.signedIn){void saveRecord(currentWin);return;}
  if(!session){rankFailure('Scores are unavailable right now. Retry after reconnecting.');return;}
@@ -66,9 +93,9 @@ function rankWin(){
  const privacy=document.createElement('small');privacy.textContent='Site editors can read the database, including player emails.';target.append(privacy);
 }
 async function initializeScores(){
- try{session=await getSession();el('signout').hidden=!session.signedIn;el('remove-score').hidden=!session.signedIn;
+ try{session=await getSession();el('signout').hidden=!session.signedIn;el('remove-score').hidden=!session.signedIn;await account.initialize(session);
   const record=storedWin();if(phase==='end'&&(round.outcome==='won'||room.endless)&&!assisted&&currentWin)rankWin();else if(session.signedIn&&record)await saveRecord(record);
- }catch{session=null;}void loadBoard();
+ }catch{session=null;account.render();}void loadBoard();
 }
 function renderRooms(){
  const now=mode(),date=localDate(),streak=liveStreak(progress,date),done=progress.daily[dailyDate(room.id)??date]??0;
@@ -82,18 +109,19 @@ function renderRooms(){
 }
 function renderWardrobe(){
  const total=lifetimeStars(progress),next=[...HATS,...CABINETS].map(r=>r.stars).filter(n=>n>total).sort((a,b)=>a-b)[0];
- el('wardrobe-note').textContent=`${total} lifetime ${total===1?'star':'stars'}.${next?` Next unlock at ${next}.`:' Everything is unlocked.'}`;
- const row=(kind:'hat'|'cabinet',items:readonly Reward[])=>items.map(r=>`<button id="${kind}-${r.id}" class="reward" aria-pressed="${progress.wear[kind]===r.id&&earned(r)}" ${earned(r)?'':'disabled'}>${r.name}${earned(r)?'':` <small>${r.stars}★</small>`}</button>`).join('');
+ el('wardrobe-note').textContent=`${total} lifetime ${total===1?'star':'stars'}.${next?` Next unlock at ${next}.`:' Everything is unlocked.'}${account.member?'':' Sign in for Starlight halo and Midnight.'}`;
+ const row=(kind:'hat'|'cabinet',items:readonly Reward[])=>items.map(r=>`<button id="${kind}-${r.id}" class="reward" aria-pressed="${progress.wear[kind]===r.id&&earned(r)}" ${earned(r)?'':'disabled'}>${r.name}${earned(r)?'':` <small>${r.accountOnly&&!account.member?'Sign in':r.stars+'★'}</small>`}</button>`).join('');
  el('hats').innerHTML=row('hat',HATS);el('cabinets').innerHTML=row('cabinet',CABINETS);
- for(const [kind,items] of [['hat',HATS],['cabinet',CABINETS]] as const)for(const r of items)bindButton(`${kind}-${r.id}`,()=>{progress.wear[kind]=r.id;try{store(localStorage,progress);}catch{}dress();renderWardrobe();render();});
+ for(const [kind,items] of [['hat',HATS],['cabinet',CABINETS]] as const)for(const r of items)bindButton(`${kind}-${r.id}`,()=>{progress.wear[kind]=r.id;account.cache();dress();renderWardrobe();render();void account.sync();});
 }
 function render(frame?:Frame){
+ drawTimer();
  if(frame){visible=cloneBoard(frame.board);shownScore=frame.score;shownCollected={...frame.collected};if(frame.wave)wave=frame.wave;}
  const run=Boolean(room.endless),wanted=COLORS.filter(c=>room.goals[c]);
  el('score').textContent=String(shownScore);el('shots').textContent=String(run?round.shots:room.shots-round.shots);el('shots-label').textContent=run?'Shots':'Shots left';el('multiplier').textContent=`×${wave}`;
  el('room-name').textContent=room.name.toUpperCase();
  el('goal-help').textContent=run?'Score as much as you can. The run ends when a stack reaches the top.':`Collect ${wanted.map(c=>`${room.goals[c]} ${NAMES[c]}`).join(', ')} in ${room.shots} shots. Connect 4 in a straight line.`;
- el('star-help').textContent=run?`Best run ${progress.endless} points`:`★ Clear · ★★ ${room.stars.shotsLeft} shots left · ★★★ ${room.stars.score} points`;
+ el('star-help').textContent=run?`Best run ${progress.endless} points`:`★ Clear · ★★ ${room.stars.shotsLeft} shots left · ★★★ ${room.stars.score} points · gold and ranking within ${formatTime(timeTarget(room)!)} aiming time. Clock starts on the first pull and pauses for flight and cascades.`;
  const cell=(x:{column:number;row:number})=>`${x.column}:${x.row}`,clear=new Set(frame?.kind==='clear'?frame.cells.map(cell):[]),opened=new Set(frame?.kind==='clear'?frame.unlocked.map(cell):[]),landed=new Set(frame?.kind==='placed'||frame?.kind==='refill'?frame.cells.map(cell):[]);
  // The rest of the cast cheers while a line clears.
  el('board').innerHTML=visible.flatMap((stack,c)=>stack.map((piece,r)=>{const id=`${c}:${r}`,state=clear.has(id)?'clearing':opened.has(id)?'unlocking':landed.has(id)?'landing':frame?.kind==='gravity'?'falling':frame?.kind==='clear'?'cheer':'';
@@ -162,8 +190,9 @@ async function flight(color:Color,shot:PhysicalShot,token:number,ring:FlightPoin
  return token===epoch;
 }
 async function launch(source:'pull'|'tool'='pull'):Promise<boolean>{
- if(phase!=='ready'||round.outcome!=='playing')return false;if(!started)start();
+ if(phase!=='ready'||round.outcome!=='playing')return false;if(!started)start();beginClock(source!=='tool');
  const result=fireShot(round,room,aim);if(!result)return false;const {shot,turn,state:next,ring}=result,color=queuedPiece(room,round.shots)!,token=epoch,power=Math.round(aim.power),bumped=shot.collisions.some(hit=>hit.target==='bumper');
+ phase='winding';await pauseClock(power,round.shots+1,token);if(token!==epoch)return false;
  // A tool launch winds the plunger back first, as a pull would.
  if(source==='tool'){phase='winding';charge=aim.power;render();if(!await delay(140,token))return false;}
  if(source==='tool')assisted=true;shotRecord.push({...aim});shotLog.push(!turn?'✕':bumped?'✦':ring?'◎':'●');
@@ -181,28 +210,29 @@ async function launch(source:'pull'|'tool'='pull'):Promise<boolean>{
    render(frame);if(!await delay(frame.kind==='placed'?130:frame.kind==='clear'?(last?900:380):frame.kind==='gravity'?220:260,token))return false;el('score-pop').hidden=true;
   }}else{say(shot.reason==='full'?'That stack is full. Shot spent.':'That one never settled. Shot spent.');if(!await delay(450,token))return false;}
  el('arena').classList.remove('finale');
- shownShot=round.shots;visible=cloneBoard(round.board);shownScore=round.score;shownCollected={...round.collected};wave=1;phase=round.outcome==='playing'?'ready':'end';render();
- if(phase==='end')showEnd();else if(turn)say(`${power}% · ${ring?`ring +${RING_BONUS} · `:''}${shot.rebounds?`${shot.rebounds} rebound${shot.rebounds===1?'':'s'} · `:''}${turn.frames.some(f=>f.kind==='clear')?`Nice cascade from column ${shot.column!+1}.`:`Landed in column ${shot.column!+1}.`}`);
+ shownShot=round.shots;visible=cloneBoard(round.board);shownScore=round.score;shownCollected={...round.collected};wave=1;phase=round.outcome==='playing'?'resolving':'end';render();
+ if(phase==='end')showEnd();else{await resumeClock(token);if(token!==epoch)return false;phase='ready';render();}if(phase!=='end'&&turn)say(`${power}% · ${ring?`ring +${RING_BONUS} · `:''}${shot.rebounds?`${shot.rebounds} rebound${shot.rebounds===1?'':'s'} · `:''}${turn.frames.some(f=>f.kind==='clear')?`Nice cascade from column ${shot.column!+1}.`:`Landed in column ${shot.column!+1}.`}`);
  announce();return true;
 }
 function announce(){const run=Boolean(room.endless);el('accessible-status').textContent=`${room.name}. ${phase==='end'?(round.outcome==='won'?'You did it!':run?'Run over.':'Try again.'):'Ready.'} Score ${shownScore}. ${run?`${round.shots} shots taken.`:`${room.shots-round.shots} shots remaining.`} ${COLORS.filter(c=>room.goals[c]).map(c=>`${NAMES[c]} ${Math.max(0,room.goals[c]!-shownCollected[c])} remaining`).join('. ')} Power ${Math.round(aim.power)} percent.`;}
 function showEnd(){
  const won=round.outcome==='won',run=Boolean(room.endless),date=dailyDate(room.id),before=lifetimeStars(progress),oldBest=progress.endless;let saved=true;
- if(won||run){try{saved=saveWin(localStorage,progress,room,round);}catch{saved=saveWin({setItem(){throw Error('Storage unavailable');}},progress,room,round);}renderRooms();renderWardrobe();}
- const stars=earnedStars(room,round),record=run&&round.score>oldBest,after=lifetimeStars(progress),gifts=[...HATS,...CABINETS].filter(r=>r.stars>before&&r.stars<=after).map(r=>r.name);
+ if(won||run){try{saved=saveWin(account.storage,progress,room,round,withinTime(room,aimClock.elapsed()));}catch{saved=saveWin({setItem(){throw Error('Storage unavailable');}},progress,room,round,withinTime(room,aimClock.elapsed()));}renderRooms();renderWardrobe();}
+ const stars=Math.min(earnedStars(room,round),withinTime(room,aimClock.elapsed())?3:2),record=run&&round.score>oldBest,after=lifetimeStars(progress),gifts=[...HATS,...CABINETS].filter(r=>r.stars>before&&r.stars<=after).map(r=>r.name);
  audio.effect(won||record?'won':'lost');
  const panel=el('end-panel'),next=!run&&!date?ROOMS[ROOMS.indexOf(room)+1]:undefined,share=run||(won&&(stars===3||Boolean(date))),streak=date?liveStreak(progress,date):0;
  panel.hidden=false;panel.innerHTML=`<div class="end-cast">${COLORS.map(c=>dotling(c,0,won||record)).join('')}</div><h2>${run?(record?'New best run!':'Run over'):won?'You did it!':'One more round?'}</h2>`
   +`<p>${run?'A stack reached the top.':won?(date?`Daily room cleared · streak ${streak} ${streak===1?'day':'days'}`:'Room goals collected.'):round.shots>=room.shots?'Out of shots. Try a different pull.':'The board is full. Give it another go.'}</p>`
   +(won?`<p class="win-stars" aria-label="${stars} stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</p>`:'')
   +`<p>Final score <strong>${round.score}</strong> · ${run?`${round.shots} shots · best ${progress.endless}`:`${room.shots-round.shots} shots left`}</p>`
+  +(timeTarget(room)!==null?`<p id="win-time">Aiming ${formatTime(aimClock.elapsed())} · target ${formatTime(timeTarget(room)!)}${withinTime(room,aimClock.elapsed())?'':' · Over time: keep the win; three stars and ranking require the target.'}</p>`:'')
   +(gifts.length?`<p id="unlock-note" class="unlock">Unlocked: ${gifts.join(', ')}</p>`:'')
   +(won||run?'<div id="win-ranking" class="win-ranking" role="status"></div>':'')+(saved?'':'<p>Progress could not be saved in this browser.</p>')
   +(share?'<div id="share-box" class="share-box" hidden></div>':'')
   +`<div class="end-actions">${won&&next?'<button id="next-room" class="primary">Next room</button>':''}<button id="play-again" class="primary">${run?'New run':won?'Play again':'Try again'}</button>${share?'<button id="share-result" class="quiet">Share</button>':''}</div>`;
  bindButton('play-again',()=>restart(true));if(won&&next)bindButton('next-room',()=>{room=lastRoom=next;restart(true);});
  if(share)bindButton('share-result',()=>void shareRun(stars));
- if(won||run)rankWin();el(won&&next?'next-room':'play-again').focus();
+ if(won||run){void account.sync();rankWin();}el(won&&next?'next-room':'play-again').focus();
 }
 async function shareRun(stars:number){
  const run=Boolean(room.endless),date=dailyDate(room.id),result:Result={title:date?`${room.name} · ${date}`:room.name,detail:run?`${round.shots} shots`:`${room.shots-round.shots} shots left`,stars,score:round.score,marks:run?'':shotLog.join('')};
@@ -217,7 +247,7 @@ function cancelDrag(){if(!drag)return;const {id,previous}=drag;drag=null;aim=pre
 function restart(forcePlay=false){
  // Every endless run starts from a fresh board.
  if(room.endless)room=endlessRoom(newSeed());
- epoch++;for(const [id,resolve]of waits){clearTimeout(id);resolve(false);}waits.clear();for(const animation of animations)animation.cancel();animations.clear();for(const node of flights)node.remove();flights.clear();
+ epoch++;aimClock.reset();clockStarted=false;roundClockId=null;clockOpening=null;clockFailed=false;for(const [id,resolve]of waits){clearTimeout(id);resolve(false);}waits.clear();for(const animation of animations)animation.cancel();animations.clear();for(const node of flights)node.remove();flights.clear();
  const id=drag?.id;drag=null;if(id!==undefined&&el('launcher').hasPointerCapture(id))el('launcher').releasePointerCapture(id);
  round=newRound(room);visible=cloneBoard(round.board);shownCollected={...round.collected};shownScore=0;wave=1;aim={power:0};charge=0;held=false;lastFlight=null;phase='ready';assisted=false;shotRecord=[];shotLog=[];shownShot=0;bandKey='';currentWin=null;el('arena').classList.remove('finale');if(forcePlay)started=true;renderRooms();void loadBoard();
  el('end-panel').hidden=true;el('end-panel').innerHTML='';el('score-pop').hidden=true;say('Pull the plunger back and let go.');render();announce();if(started)el('board').focus();
@@ -233,12 +263,15 @@ function bindButton(id:string,action:()=>void){
  button.addEventListener('click',e=>{const touchClick=!(e instanceof PointerEvent)||e.pointerType==='touch'||(e as MouseEvent&{sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents;if(e.detail!==0&&touchClick&&performance.now()-lastTouch<700)return;action();});
 }
 // Keyboard pulls hold the plunger back until Enter lets go or Escape eases it.
-function holdPull(value:number){if(!interactive()||phase!=='ready')return;aim={power:Math.max(0,Math.min(100,Math.round(value)))};held=true;charge=aim.power;render();announce();say(`${aim.power}% power. Enter lets go.`);}
+function holdPull(value:number){if(!interactive()||phase!=='ready')return;aim={power:Math.max(0,Math.min(100,Math.round(value)))};beginClock();held=true;charge=aim.power;render();announce();say(`${aim.power}% power. Enter lets go.`);}
 function easePull(){if(!held)return;held=false;charge=0;render();say('Pull eased. No shot used.');}bindButton('restart',()=>restart());
+bindButton('sync-progress',()=>void initializeScores());
+bindButton('import-progress',()=>account.importGuest());
+setInterval(drawTimer,250);
 bindButton('refresh-scores',()=>void initializeScores());
 bindButton('remove-score',()=>{void (async()=>{const button=el('remove-score') as HTMLButtonElement;button.disabled=true;try{if(submission)await submission;await deleteMyScores();discardWin();currentWin=null;const ranking=document.getElementById('win-ranking');if(ranking)ranking.textContent='Your scores were removed.';await loadBoard();el('board-note').textContent='Your scores in all rooms were removed.';}catch(e){el('board-note').textContent=e instanceof Error?e.message:'Scores could not be removed.';}finally{button.disabled=false;}})();});
 el('launcher').addEventListener('pointerdown',e=>{
- if(phase!=='ready'||round.outcome!=='playing'||!e.isPrimary||e.button!==0)return;e.preventDefault();if(!started)start();held=false;
+ if(phase!=='ready'||round.outcome!=='playing'||!e.isPrimary||e.button!==0)return;e.preventDefault();if(!started)start();beginClock();held=false;
  drag={id:e.pointerId,startY:e.clientY,dy:0,previous:{...aim}};phase='aiming';el('launcher').setPointerCapture(e.pointerId);render();
 });
 // Only the downward part of a pull counts; the first quarter cell is a deadzone.

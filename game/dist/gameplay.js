@@ -1,7 +1,7 @@
 import { takeShot, missShot } from './engine.js';
 import { simulateShot } from './physics.js';
 import { bumpersAt, ringAt } from './rooms.js';
-export const RULES_VERSION = '4-arcade';
+export const RULES_VERSION = '5-timed';
 // The lit ring is a skill shot: the dot's center must pass through its middle.
 export const RING_RADIUS = .1, RING_BONUS = 25;
 // A shot is its plunger power and nothing else.

@@ -8,12 +8,12 @@ async function readBoard(db, roomId, version, email) {
   return { top: results[0].results, personal: results[1].results[0] ?? null, total: Number(results[2].results[0]?.total ?? 0) };
 }
 async function saveBest(db, email, name, record, score, shotsLeft) {
-  const result = await db.prepare(`INSERT INTO room_scores (email,room_id,rules_version,display_name,score,shots_left,achieved_at,shot_record)
+  const result2 = await db.prepare(`INSERT INTO room_scores (email,room_id,rules_version,display_name,score,shots_left,achieved_at,shot_record)
  VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(email,room_id,rules_version) DO UPDATE SET
  display_name=excluded.display_name,score=excluded.score,shots_left=excluded.shots_left,achieved_at=excluded.achieved_at,shot_record=excluded.shot_record
  WHERE excluded.score>room_scores.score OR (excluded.score=room_scores.score AND excluded.shots_left>room_scores.shots_left)
  RETURNING score`).bind(email, record.roomId, record.rulesVersion, name, score, shotsLeft, Date.now(), JSON.stringify(record.seed === void 0 ? record.shots : { seed: record.seed, shots: record.shots })).all();
-  return result.results.length > 0;
+  return result2.results.length > 0;
 }
 async function removeScores(db, email) {
   await db.prepare("DELETE FROM room_scores WHERE email=?").bind(email).run();
@@ -234,9 +234,13 @@ var ROOMS = [
   { id: "locked", name: "The Locked Room", board: [".......", ".......", ".......", "...bBB.", "YGBRrR.", "GBYGBYG", "YGbYGBY", "GYGBYGB"], queue: "RBYGGYRBRYGGBYRB", leftovers: [...RESERVES].reverse(), goals: { R: 6, B: 6, G: 6, Y: 6 }, shots: 16, bumpers: CORNER, rings: RINGS, stars: { shotsLeft: 3, score: 800 } },
   { id: "shift", name: "The Shifting Room", board: [".......", ".......", ".......", "..YY...", ".GRRBGY", "GYBGYBG", "YBGYBGY", "BGYBGYG"], queue: "YRGBGYRBRYGGBY", leftovers: RESERVES, goals: { R: 6, B: 6, G: 6, Y: 6 }, shots: 14, bumpers: CORNER, shift: [CORNER, [MID]], rings: [RINGS[0], RINGS[2]], stars: { shotsLeft: 3, score: 1100 } }
 ];
+function earnedStars(room, round) {
+  if (round.outcome !== "won") return 0;
+  return round.score >= room.stars.score ? 3 : room.shots - round.shots >= room.stars.shotsLeft ? 2 : 1;
+}
 
 // src/gameplay.ts
-var RULES_VERSION = "4-arcade";
+var RULES_VERSION = "5-timed";
 var RING_RADIUS = 0.1;
 var RING_BONUS = 25;
 function validAim(value) {
@@ -353,7 +357,9 @@ function roomById(id) {
 function recordRoom(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const data = value, endless = data.roomId === "endless";
-  if (Object.keys(data).sort().join(",") !== (endless ? "assisted,roomId,rulesVersion,seed,shots" : "assisted,roomId,rulesVersion,shots")) return null;
+  if (data.clockId !== void 0 && !/^[a-f0-9-]{36}$/.test(data.clockId)) return null;
+  const keys = Object.keys(data).filter((k) => k !== "clockId").sort().join(",");
+  if (keys !== (endless ? "assisted,roomId,rulesVersion,seed,shots" : "assisted,roomId,rulesVersion,shots")) return null;
   const room = endless ? validSeed(data.seed) ? endlessRoom(data.seed) : void 0 : roomById(data.roomId);
   if (!room || data.rulesVersion !== RULES_VERSION || data.assisted !== false || !Array.isArray(data.shots) || !data.shots.length || data.shots.length > room.shots || !data.shots.every(validAim)) return null;
   return room;
@@ -369,7 +375,187 @@ function replayWin(value) {
     state = fired.state;
   }
   if (room.endless ? state.outcome === "playing" : state.outcome !== "won") return null;
-  return { room, state, record: { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: data.shots.map((a) => ({ power: a.power })), ...room.endless ? { seed: room.endless.seed } : {} } };
+  return { room, state, record: { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: data.shots.map((a) => ({ power: a.power })), ...data.clockId ? { clockId: data.clockId } : {}, ...room.endless ? { seed: room.endless.seed } : {} } };
+}
+
+// src/progress.ts
+var PROGRESS_KEY = "dotfall.rooms.v1";
+var emptyProgress = () => ({ stars: {}, best: {}, daily: {}, streak: { last: "", count: 0, best: 0 }, endless: 0, wear: { hat: "none", cabinet: "lavender" } });
+var whole = (value, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(value) && value >= 0 && value <= max ? value : 0;
+function readProgress(storage) {
+  const result2 = emptyProgress();
+  try {
+    const data = JSON.parse(storage.getItem(PROGRESS_KEY) ?? "{}");
+    for (const room of ROOMS) {
+      const star = data?.stars?.[room.id], best = data?.best?.[room.id];
+      if (Number.isInteger(star) && star >= 1 && star <= 3) result2.stars[room.id] = star;
+      if (Number.isSafeInteger(best) && best >= 0) result2.best[room.id] = best;
+    }
+    for (const [date, star] of Object.entries(data?.daily ?? {}).slice(-400)) if (dayNumber(date) !== null && whole(star, 3)) result2.daily[date] = star;
+    if (dayNumber(String(data?.streak?.last)) !== null) result2.streak = { last: data.streak.last, count: whole(data.streak.count), best: whole(data.streak.best) };
+    result2.endless = whole(data?.endless);
+    if (typeof data?.wear?.hat === "string") result2.wear.hat = data.wear.hat;
+    if (typeof data?.wear?.cabinet === "string") result2.wear.cabinet = data.wear.cabinet;
+  } catch {
+  }
+  return result2;
+}
+function store(storage, progress) {
+  try {
+    storage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function saveWin(storage, progress, room, round, timed = true) {
+  const date = dailyDate(room.id);
+  if (room.endless) {
+    if (round.outcome === "playing") return true;
+    progress.endless = Math.max(progress.endless, round.score);
+  } else if (round.outcome !== "won") return true;
+  else if (date) {
+    if (!progress.daily[date]) {
+      const day = dayNumber(date), last = dayNumber(progress.streak.last), next = last !== null && day - last === 1 ? progress.streak.count + 1 : 1;
+      if (last === null || day > last) progress.streak = { last: date, count: next, best: Math.max(progress.streak.best, next) };
+    }
+    progress.daily[date] = Math.max(progress.daily[date] ?? 0, Math.min(earnedStars(room, round), timed ? 3 : 2));
+  } else {
+    progress.stars[room.id] = Math.max(progress.stars[room.id] ?? 0, Math.min(earnedStars(room, round), timed ? 3 : 2));
+    progress.best[room.id] = Math.max(progress.best[room.id] ?? 0, round.score);
+  }
+  return store(storage, progress);
+}
+
+// src/account.ts
+function cleanProgress(value) {
+  const p = readProgress({ getItem: () => JSON.stringify(value) }), today = Math.floor(Date.now() / 864e5);
+  for (const [id, score] of Object.entries(p.best)) p.best[id] = Math.min(score, 1e6);
+  for (const date of Object.keys(p.daily)) {
+    const day = dayNumber(date);
+    if (day > today + 1 || day < today - 400) delete p.daily[date];
+  }
+  p.endless = Math.min(p.endless, 1e6);
+  const dates = Object.keys(p.daily).filter((d) => p.daily[d] > 0).sort();
+  let count = 0, best = 0, last = "";
+  for (const date of dates) {
+    count = last && dayNumber(date) - dayNumber(last) === 1 ? count + 1 : 1;
+    best = Math.max(best, count);
+    last = date;
+  }
+  p.streak = { last, count, best };
+  if (!["none", "party", "top", "crown", "halo"].includes(p.wear.hat)) p.wear.hat = "none";
+  if (!["lavender", "mint", "sunset", "midnight"].includes(p.wear.cabinet)) p.wear.cabinet = "lavender";
+  return p;
+}
+function mergeProgress(base, incoming) {
+  const out = emptyProgress();
+  for (const field of ["stars", "best", "daily"]) for (const key of /* @__PURE__ */ new Set([...Object.keys(base[field]), ...Object.keys(incoming[field])])) out[field][key] = Math.max(base[field][key] ?? 0, incoming[field][key] ?? 0);
+  out.endless = Math.max(base.endless, incoming.endless);
+  out.wear = { ...incoming.wear };
+  return cleanProgress(out);
+}
+
+// src/account-server.ts
+async function accountKey(email) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function readProfile(db, email) {
+  const row = await db.prepare("SELECT data FROM player_saves WHERE email=?").bind(email).first();
+  const history = await db.prepare("SELECT room_id AS roomId,rules_version AS rulesVersion,score,stars,shots,ended_at AS endedAt,elapsed_ms AS elapsedMs,ranked FROM player_history WHERE email=? ORDER BY ended_at DESC,rowid DESC LIMIT 50").bind(email).all();
+  return { progress: row ? cleanProgress(JSON.parse(row.data)) : emptyProgress(), history: history.results.map((h) => ({ ...h, ranked: Boolean(h.ranked) })) };
+}
+async function saveProfile(db, email, input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("Invalid cloud save.");
+  const incoming = cleanProgress(input);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const row = await db.prepare("SELECT data,revision FROM player_saves WHERE email=?").bind(email).first();
+    const data = JSON.stringify(mergeProgress(row ? cleanProgress(JSON.parse(row.data)) : emptyProgress(), incoming));
+    const result2 = row ? await db.prepare("UPDATE player_saves SET data=?,revision=revision+1 WHERE email=? AND revision=?").bind(data, email, row.revision).run() : await db.prepare("INSERT INTO player_saves (email,data,revision) VALUES (?,?,1) ON CONFLICT(email) DO NOTHING").bind(email, data).run();
+    if (result2.meta?.changes === 1) return readProfile(db, email);
+  }
+  throw Error("Cloud save changed on another device. Please retry.");
+}
+async function saveHistory(db, email, room, state, record, elapsed, ranked) {
+  const id = await accountKey(JSON.stringify(record)), stars = room.endless ? 0 : Math.min(earnedStars(room, state), ranked ? 3 : 2);
+  await db.prepare("INSERT INTO player_history (email,run_id,room_id,rules_version,score,stars,shots,ended_at,elapsed_ms,ranked) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(email,run_id) DO NOTHING").bind(email, id, room.id, record.rulesVersion, state.score, stars, state.shots, Date.now(), elapsed ?? -1, Number(ranked)).run();
+  const p = (await readProfile(db, email)).progress;
+  saveWin({ setItem() {
+  } }, p, room, state, ranked);
+  await saveProfile(db, email, p);
+}
+
+// src/timer.ts
+function timeTarget(room) {
+  if (room.endless) return null;
+  const date = dailyDate(room.id);
+  if (date) {
+    const day = dayNumber(date);
+    return day === null ? null : DAILY[day % DAILY.length].par * 1e4;
+  }
+  const index = ROOMS.findIndex((r) => r.id === room.id);
+  return index < 2 ? 12e4 : index < 4 ? 1e5 : 8e4;
+}
+var withinTime = (room, elapsed) => timeTarget(room) === null || elapsed <= timeTarget(room);
+
+// src/clock-server.ts
+var result = (row) => ({ id: row.id, elapsedMs: row.elapsed_ms, valid: Boolean(row.valid), finished: Boolean(row.finished) });
+async function updateClock(db, email, input) {
+  const d = input;
+  if (!d || typeof d !== "object" || Array.isArray(d) || typeof d.id !== "string" || !/^[a-f0-9-]{36}$/.test(d.id)) throw Error("Invalid clock request.");
+  const now = Date.now();
+  if (d.action === "start") {
+    if (Object.keys(d).sort().join(",") !== "action,id,roomId") throw Error("Invalid clock request.");
+    const room2 = roomById(d.roomId);
+    if (!room2 || timeTarget(room2) === null) throw Error("Unknown timed room.");
+    await db.batch([db.prepare("DELETE FROM play_clocks WHERE created_at<?").bind(now - 36e5), db.prepare("INSERT INTO play_clocks (id,email,room_id,rules_version,shots,elapsed_ms,active_at,paused_at,resume_by,created_at,valid,finished) VALUES (?,?,?,?,?,0,?,0,0,?,1,0) ON CONFLICT(id) DO NOTHING").bind(d.id, email ?? "", room2.id, RULES_VERSION, "[]", now, now)]);
+  }
+  const row = await db.prepare("SELECT * FROM play_clocks WHERE id=?").bind(d.id).first();
+  if (!row || row.rules_version !== RULES_VERSION || now - row.created_at > 36e5 || row.email && row.email !== email) throw Error("Clock unavailable. Start another round.");
+  if (d.action === "start") {
+    if (d.roomId !== row.room_id) throw Error("Clock belongs to another room.");
+    return result(row);
+  }
+  const room = roomById(row.room_id);
+  let shots = JSON.parse(row.shots);
+  if (d.action === "pause") {
+    if (Object.keys(d).sort().join(",") !== "action,id,power,sequence" || !validAim({ power: d.power }) || !Number.isInteger(d.sequence)) throw Error("Invalid clock request.");
+    if (d.sequence === shots.length && shots.at(-1)?.power === d.power && row.paused_at) return result(row);
+    if (!row.active_at || row.finished || d.sequence !== shots.length + 1) throw Error("Clock sequence changed. Retry the round.");
+    let state = newRound(room);
+    for (const shot of shots) {
+      const fired2 = fireShot(state, room, shot);
+      if (!fired2) throw Error("Invalid shot sequence.");
+      state = fired2.state;
+    }
+    const fired = fireShot(state, room, { power: d.power });
+    if (!fired) throw Error("Invalid shot sequence.");
+    const animation = Math.max(380, fired.shot.impact.t * 650) + (fired.turn?.frames.reduce((sum, f) => sum + (f.kind === "placed" ? 130 : f.kind === "clear" ? 900 : f.kind === "gravity" ? 220 : 260), 0) ?? 450);
+    shots = [...shots, { power: d.power }];
+    const elapsed = row.elapsed_ms + Math.max(0, now - row.active_at);
+    const changed = await db.prepare("UPDATE play_clocks SET shots=?,elapsed_ms=?,active_at=0,paused_at=?,resume_by=?,finished=? WHERE id=? AND shots=? AND active_at=?").bind(JSON.stringify(shots), elapsed, now, now + animation + 1e4, Number(fired.state.outcome !== "playing"), row.id, row.shots, row.active_at).run();
+    if (changed.meta?.changes !== 1) throw Error("Clock sequence changed. Retry.");
+    return result({ ...row, shots: JSON.stringify(shots), elapsed_ms: elapsed, active_at: 0, paused_at: now, finished: Number(fired.state.outcome !== "playing") });
+  }
+  if (d.action === "resume") {
+    if (Object.keys(d).sort().join(",") !== "action,id,sequence" || d.sequence !== shots.length || row.finished) throw Error("Invalid clock request.");
+    if (row.active_at) return result(row);
+    const valid = row.valid && now <= row.resume_by ? 1 : 0;
+    await db.prepare("UPDATE play_clocks SET active_at=?,paused_at=0,valid=? WHERE id=? AND shots=? AND active_at=0").bind(now, valid, row.id, row.shots).run();
+    return result({ ...row, active_at: now, valid });
+  }
+  throw Error("Unknown clock action.");
+}
+async function verifiedTime(db, email, record) {
+  if (!record.clockId) return null;
+  const row = await db.prepare("SELECT * FROM play_clocks WHERE id=?").bind(record.clockId).first();
+  if (!row || !row.valid || !row.finished || row.active_at || Date.now() - row.created_at > 36e5 || row.room_id !== record.roomId || row.rules_version !== record.rulesVersion || row.shots !== JSON.stringify(record.shots) || row.email && row.email !== email) return null;
+  if (!row.email) {
+    await db.prepare("UPDATE play_clocks SET email=? WHERE id=? AND email='' ").bind(email, row.id).run();
+    const owner = await db.prepare("SELECT email FROM play_clocks WHERE id=?").bind(row.id).first();
+    if (owner?.email !== email) return null;
+  }
+  return row.elapsed_ms;
 }
 
 // src/server.ts
@@ -420,15 +606,30 @@ async function boundedJson(request) {
 var server_default = { async fetch(request, env) {
   const url = new URL(request.url), path = url.pathname, email = emailKey(request.headers);
   if (!path.startsWith("/api/")) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Assets unavailable", { status: 503 });
-  if (path === "/api/session" && request.method === "GET") return json({ signedIn: Boolean(email), displayName: email ? displayName(request.headers) : null, rulesVersion: RULES_VERSION });
-  if (!["/api/leaderboard", "/api/score", "/api/my-score"].includes(path)) return json({ error: "Not found" }, 404);
-  if (path === "/api/leaderboard" && request.method !== "GET" || path === "/api/score" && request.method !== "POST" || path === "/api/my-score" && request.method !== "DELETE") return json({ error: "Method not allowed" }, 405);
+  if (path === "/api/session" && request.method === "GET") return json({ signedIn: Boolean(email), displayName: email ? displayName(request.headers) : null, rulesVersion: RULES_VERSION, ...email ? { accountKey: await accountKey(email) } : {} });
+  if (!["/api/leaderboard", "/api/score", "/api/my-score", "/api/profile", "/api/clock"].includes(path)) return json({ error: "Not found" }, 404);
+  if (path === "/api/profile" && !email) return json({ error: "Sign in with ChatGPT for cloud saves and history." }, 401);
+  if (path === "/api/clock" && request.method !== "POST" || path === "/api/profile" && !["GET", "PUT"].includes(request.method) || path === "/api/leaderboard" && request.method !== "GET" || path === "/api/score" && request.method !== "POST" || path === "/api/my-score" && request.method !== "DELETE") return json({ error: "Method not allowed" }, 405);
   if (request.method !== "GET") {
-    if (!email) return json({ error: "Sign in with ChatGPT to save or remove a score." }, 401);
+    if (!email && path !== "/api/clock") return json({ error: "Sign in with ChatGPT to save or remove a score." }, 401);
     if (request.headers.get("origin") !== url.origin || request.headers.get("sec-fetch-site") === "cross-site") return json({ error: "Same-origin request required." }, 403);
   }
   if (!env.DB) return json({ error: "Leaderboard unavailable. You can still play." }, 503);
   try {
+    if (path === "/api/profile" && request.method === "GET") return json(await readProfile(env.DB, email));
+    if (path === "/api/profile" || path === "/api/clock") {
+      let data;
+      try {
+        data = await boundedJson(request);
+      } catch {
+        return json({ error: "Invalid request." }, 400);
+      }
+      try {
+        return json(path === "/api/clock" ? await updateClock(env.DB, email, data) : await saveProfile(env.DB, email, data));
+      } catch (e) {
+        return json({ error: e instanceof Error ? e.message : "Save unavailable." }, 400);
+      }
+    }
     if (path === "/api/my-score") {
       await removeScores(env.DB, email);
       return json({ removed: true });
@@ -448,8 +649,10 @@ var server_default = { async fetch(request, env) {
     if (!verified) return json({ error: "Only a complete, unassisted run under the current rules can be ranked." }, 422);
     const { room, state, record } = verified, date = dailyDate(room.id);
     if (date && Math.abs(dayNumber(date) - Math.floor(Date.now() / 864e5)) > 1) return json({ error: "That daily room has closed." }, 422);
-    const newBest = await saveBest(env.DB, email, displayName(request.headers), record, state.score, room.endless ? state.shots : room.shots - state.shots);
-    return json({ newBest, ...await readBoard(env.DB, room.id, RULES_VERSION, email) });
+    const elapsed = await verifiedTime(env.DB, email, record), ranked = timeTarget(room) === null || elapsed !== null && withinTime(room, elapsed);
+    await saveHistory(env.DB, email, room, state, record, elapsed, ranked);
+    const newBest = ranked && await saveBest(env.DB, email, displayName(request.headers), record, state.score, room.endless ? state.shots : room.shots - state.shots);
+    return json({ newBest, ranked, profile: await readProfile(env.DB, email), ...await readBoard(env.DB, room.id, RULES_VERSION, email) });
   } catch {
     console.error("Dotfall leaderboard storage operation failed");
     return json({ error: "Leaderboard unavailable. Please try again." }, 503);

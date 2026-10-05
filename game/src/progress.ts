@@ -36,7 +36,7 @@ export function liveStreak(progress:Progress,today:string):number{
 export function store(storage:Pick<Storage,'setItem'>,progress:Progress):boolean{
  try{storage.setItem(PROGRESS_KEY,JSON.stringify(progress));return true;}catch{return false;}
 }
-export function saveWin(storage:Pick<Storage,'setItem'>,progress:Progress,room:Room,round:Round):boolean{
+export function saveWin(storage:Pick<Storage,'setItem'>,progress:Progress,room:Room,round:Round,timed=true):boolean{
  const date=dailyDate(room.id);
  if(room.endless){if(round.outcome==='playing')return true;progress.endless=Math.max(progress.endless,round.score);}
  else if(round.outcome!=='won')return true;
@@ -45,9 +45,9 @@ export function saveWin(storage:Pick<Storage,'setItem'>,progress:Progress,room:R
    const day=dayNumber(date)!,last=dayNumber(progress.streak.last),next=last!==null&&day-last===1?progress.streak.count+1:1;
    if(last===null||day>last)progress.streak={last:date,count:next,best:Math.max(progress.streak.best,next)};
   }
-  progress.daily[date]=Math.max(progress.daily[date]??0,earnedStars(room,round));
+  progress.daily[date]=Math.max(progress.daily[date]??0,Math.min(earnedStars(room,round),timed?3:2));
  }else{
-  progress.stars[room.id]=Math.max(progress.stars[room.id]??0,earnedStars(room,round));
+  progress.stars[room.id]=Math.max(progress.stars[room.id]??0,Math.min(earnedStars(room,round),timed?3:2));
   progress.best[room.id]=Math.max(progress.best[room.id]??0,round.score);
  }
  return store(storage,progress);

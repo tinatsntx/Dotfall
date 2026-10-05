@@ -1,0 +1,58 @@
+{
+  "checkedAt": "2026-10-05T21:34:45.016Z",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "type": "text/html",
+      "timer": true,
+      "account": true
+    },
+    {
+      "path": "/api/session",
+      "status": 200,
+      "type": "application/json",
+      "response": {
+        "signedIn": false,
+        "displayName": null,
+        "rulesVersion": "5-timed"
+      }
+    },
+    {
+      "path": "/api/leaderboard?room=drop&version=5-timed",
+      "status": 200,
+      "type": "application/json",
+      "response": {
+        "top": [],
+        "personal": null,
+        "total": 0
+      }
+    },
+    {
+      "path": "/api/profile",
+      "status": 401,
+      "type": "application/json",
+      "response": {
+        "error": "Sign in with ChatGPT for cloud saves and history."
+      }
+    },
+    {
+      "path": "/timer.js",
+      "status": 200,
+      "type": "text/javascript",
+      "targets": true
+    },
+    {
+      "path": "/account-ui.js",
+      "status": 200,
+      "type": "text/javascript",
+      "accountCache": true
+    },
+    {
+      "path": "/style.css",
+      "status": 200,
+      "type": "text/css",
+      "midnight": true
+    }
+  ]
+}

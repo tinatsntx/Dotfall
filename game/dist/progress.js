@@ -47,7 +47,7 @@ export function store(storage, progress) {
         return false;
     }
 }
-export function saveWin(storage, progress, room, round) {
+export function saveWin(storage, progress, room, round, timed = true) {
     const date = dailyDate(room.id);
     if (room.endless) {
         if (round.outcome === 'playing')
@@ -62,10 +62,10 @@ export function saveWin(storage, progress, room, round) {
             if (last === null || day > last)
                 progress.streak = { last: date, count: next, best: Math.max(progress.streak.best, next) };
         }
-        progress.daily[date] = Math.max(progress.daily[date] ?? 0, earnedStars(room, round));
+        progress.daily[date] = Math.max(progress.daily[date] ?? 0, Math.min(earnedStars(room, round), timed ? 3 : 2));
     }
     else {
-        progress.stars[room.id] = Math.max(progress.stars[room.id] ?? 0, earnedStars(room, round));
+        progress.stars[room.id] = Math.max(progress.stars[room.id] ?? 0, Math.min(earnedStars(room, round), timed ? 3 : 2));
         progress.best[room.id] = Math.max(progress.best[room.id] ?? 0, round.score);
     }
     return store(storage, progress);

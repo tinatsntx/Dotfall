@@ -1,3 +1,49 @@
+# DOTFALL timer and member perks release — October 5, 2026
+
+The owner-approved timer and account perks are published as **version 7** on the existing public Site. Deployment succeeded at `2026-10-05T21:34:10.644012+00:00` (October 5, 4:34 p.m. America/Chicago).
+
+- Live URL: https://dotfall.tinatsntx.chatgpt.site/
+- Site: `appgprj_6abef61731048191bff427aa44a72887`
+- GitHub source: `tinatsntx/Dotfall`, branch `main`, folder `game/`, including this timer/perks implementation.
+- Saved version: **7**, `appgprj_6abef61731048191bff427aa44a72887~appgver_28359f910e508191bfb643be0180d37b`
+- Sites source commit: `d10848e267bd3b90173de61347ef06dc7374127c`
+- Deployment: `appgdep_6ac417cab2288191901a80bb61ee7039`
+- Native deployment status: `succeeded`
+- Rules version: `5-timed`
+- Archive SHA-256: `ce8969ca9198afe89271d68584d7853b82c5ff656139e9014b1f5ed1c6b34bbb`
+
+## What changed
+
+All modes remain open to guests. The aiming clock starts on the first pull and pauses during flight and cascades. Rooms 1–2 allow 120 seconds, Rooms 3–4 allow 100, Rooms 5–7 allow 80, and Daily allows ten seconds per authored par shot, shared by everyone on that date. Endless stays untimed. Overtime players can finish and unlock rooms, but earn at most two stars and cannot rank. The result panel shows elapsed and target. Server clock records must match the replayed shots for timed leaderboard eligibility; unavailable or expired timing records cannot rank.
+
+Signed-in players get cloud stars/unlocks/bests/streaks/wardrobe, their latest 50 private verified results, a Starlight halo, and a Midnight cabinet. Account caches are isolated from guest progress and other accounts; importing guest progress is explicit. Save failures retain progress for retry. Cosmetics do not change gameplay. Personal progress imports/saves never establish leaderboard eligibility. Assisted rounds remain unranked and never submit scores.
+
+## Preparation and tests
+
+The current Site source was restored first from `82ed36d673a11a6efa3c86cf5e0f0401fd7108d4`. Its same-Site hosting manifest and original `0000_dapper_vulture.sql` migration remain unchanged. The append-only `0001_nappy_scarlet_spider.sql` migration creates `player_saves`, `player_history`, and `play_clocks`; it does not alter or delete existing scores. Rules `5-timed` use a separate score partition; older score rows remain stored.
+
+A clean `npm ci` in the restored release checkout reported zero vulnerabilities. `npm test` passed **all 61 tests**, zero failures/skips, before version saving/deployment. All five local browser checks passed with no page errors: desktop/touch plunger flows, small screens and 200% text, music, seven rooms/daily/endless, sign-in return, member cosmetic gates, progress/history/wardrobe restored in another browser, overtime completion without ranking, sign-out isolation, and cloud-save retry. These auth/browser tests use local synthetic headers and SQLite. The exact Site source was pushed before the archive was saved and deployed. The existing public audience was preserved.
+
+## Read-only production checks
+
+Checked at `2026-10-05T21:34:45.016Z`; machine-readable results are in [artifacts/timed-live-checks.json](artifacts/timed-live-checks.json).
+
+| Request | Result |
+| --- | --- |
+| `GET /` | **200**, game HTML includes the timer and account/history UI. |
+| `GET /api/session` | **200**, signed-out response reports **`5-timed`** and exposes no email. |
+| `GET /api/leaderboard?room=drop&version=5-timed` | **200**, valid public top-list response. |
+| `GET /api/profile` without authentication | **401**, sign-in required. |
+| `GET /timer.js` | **200**, deployed room targets and daily par allowance present. |
+| `GET /account-ui.js` | **200**, account-scoped cloud/cache client present. |
+| `GET /style.css` | **200**, member cabinet styling present. |
+
+Native database overview confirms binding `DB` and tables `room_scores`, `player_saves`, `player_history`, and `play_clocks` on this same Site. No separate backend or Site was created. Site editors can read stored emails, saves, and history; the game discloses this.
+
+Real ChatGPT sign-in, cross-device cloud saves, and signed-in result writes still need a human production acceptance playthrough. Local synthetic-auth checks do not prove the production sign-in return flow. No test score was submitted to the live leaderboard. No Side Quest entry was submitted or resubmitted.
+
+---
+
 # DOTFALL arcade release — October 5, 2026
 
 The requested GitHub build is published to the existing public DOTFALL Site. The deployment succeeded at `2026-10-05T20:12:14.745422+00:00` (October 5, 3:12 p.m. America/Chicago).

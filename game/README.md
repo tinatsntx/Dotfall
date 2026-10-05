@@ -18,7 +18,15 @@ Lifetime stars, from rooms and dailies together, unlock hats for the cast and co
 
 Impact feedback: the cast leans toward the dot in flight and hops when a line clears, bumpers kick and nudge the cabinet, the clear that wins a room gets a longer beat, cascade notes climb, and phones that support it vibrate on release, bumper hits, the ring, and clears. Reduced-motion settings turn the movement off, and the Effects toggle turns sound and vibration off together.
 
-The October 5 plunger redesign is **local and unpublished**. The owner reports that the side quest is already submitted; do not resubmit it. See [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for scope, proof, build details, and remaining live verification.
+The October 5 plunger redesign is published. This timer and account-perks update builds on it; see [RELEASE.md](RELEASE.md) for publication evidence. The owner reports that the side quest is already submitted; do not resubmit it. See [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for scope, proof, build details, and remaining live verification.
+
+## Aiming time and sign-in perks
+
+Guests can play every mode. Aiming targets are 120 seconds for Rooms 1–2, 100 for Rooms 3–4, 80 for Rooms 5–7, and ten seconds per daily par shot. The clock starts on the first pull and pauses during flight/cascades. Overtime play can still win and unlock rooms; three stars and ranking require finishing within target. Endless stays open. The win panel shows elapsed and target.
+
+Signed-in players get cloud saves for stars/unlocks/bests/streaks/wardrobe, their latest 50 verified results, a Starlight halo, and a Midnight cabinet. Guest progress can be imported explicitly. Each account has its own offline cache, and cloud failures retain progress for retry. Personal saves never establish leaderboard eligibility: the server checks a completed shot-matching clock and replays the run. Rules version `5-timed` isolates timed scores; older score rows remain stored.
+
+See the October 5 timer/perks section of [LOCAL_HANDOFF.md](LOCAL_HANDOFF.md) for current proof and limits.
 
 ## Local play and checks
 
@@ -32,19 +40,19 @@ npm run dev
 
 Open the printed local URL, `http://127.0.0.1:4173/`. With the preview running, run `npm run test:browser` in another terminal. Windows tests use installed Chrome; otherwise install Playwright Chromium or set `DOTFALL_BROWSER` to a Chromium executable.
 
-`npm test` builds TypeScript and the Worker, then runs 51 tests. Browser checks cover desktop mouse pulls, real phone touch pulls, keyboard pulls, all five room wins, the original 580-point Rebound fixture using clean bumper-free pulls, mobile goals, collision timing, cancellation, the absence of trace lines and bottom launch controls, the plunger gauge, 320px layout, 200% text, music, authentication return, score removal, assisted rounds, and recovery from network failures.
+`npm test` builds TypeScript and the Worker, then runs 61 tests. Browser checks cover desktop mouse pulls, real phone touch pulls, keyboard pulls, all seven room wins, the original 580-point Rebound fixture using clean bumper-free pulls, mobile goals, collision timing, cancellation, the absence of trace lines and bottom launch controls, the plunger gauge, 320px layout, 200% text, music, authentication return, score removal, assisted rounds, and recovery from network failures.
 
 `npm run build` also creates `artifacts/Dotfall-review.html` with embedded code, music, and art. The standalone copy can play without a server; shared scores and real sign-in require the same-site Worker. Local browser tests serve the standalone file unchanged over HTTP.
 
 ## Storage and leaderboard
 
-Stars, local best scores, and unlocks stay in browser storage. The shared leaderboard uses Sites D1, logically bound as `DB` on the existing Site. The server accepts only bounded power records and replays the shared physics and rules; it computes the score itself and saves only a complete unassisted win. One best row is kept per header-derived player email, room, and rules version. The rules version is now `4-arcade`; scores saved under earlier versions stay in the table but are not shown or ranked against. A daily room ranks under its own id (`daily-YYYY-MM-DD`) and is accepted only within a day of the server's date; an endless run sends its seed with its pulls and is saved once the replay shows the run is over.
+Guest stars, local best scores, and unlocks stay in browser storage. Signed-in progress also syncs to the same Site's D1 database. The shared leaderboard uses Sites D1, logically bound as `DB` on the existing Site. The server accepts only bounded power records and replays the shared physics and rules; it computes the score itself and saves only a complete unassisted win. One best row is kept per header-derived player email, room, and rules version. The rules version is now `5-timed`; scores saved under earlier versions stay in the table but are not shown or ranked against. A daily room ranks under its own id (`daily-YYYY-MM-DD`) and is accepted only within a day of the server's date; an endless run sends its seed with its pulls and is saved once the replay shows the run is over.
 
 Email is never returned to the page. Public names are first name plus last initial, or `Signed-in player`. Each room shows its top 10, and a signed-in win shows rank. Signed-out play stays open; a win offers ChatGPT sign-in and survives the return via a temporary shot record. Remove my score removes that player's records in all rooms/versions. Site editors can read the database, including player emails.
 
 The three existing `document.modelContext` tools remain room-aware. A tool-fired shot marks the round assisted; no tool submits a score. No ChatGPT plugin or Apps SDK feature was added.
 
-The local preview uses synthetic sign-in and an ignored SQLite database. Production uses Sites' own sign-in routes and trusted identity headers. No separate backend or external database is needed. `npm run db:generate` maintains the checked Drizzle schema-only migrations. The manifest preserves the same Site ID and prepares Worker/D1 output; live binding and authentication verification await authorized deployment.
+The local preview uses synthetic sign-in and an ignored SQLite database. Production uses Sites' own sign-in routes and trusted identity headers. No separate backend or external database is needed. `npm run db:generate` maintains the checked Drizzle schema-only migrations. The manifest preserves the same Site ID and prepares Worker/D1 output. Production release checks and the remaining real-sign-in verification are recorded in RELEASE.md.
 
 ## Source
 
@@ -55,7 +63,9 @@ The local preview uses synthetic sign-in and an ignored SQLite database. Product
 - `src/physics.ts` / `src/gameplay.ts`: the plunger lane, deterministic cell-coordinate flight, timed collisions, column landing, and common gameplay scoring.
 - `src/main.ts`: mouse/touch plunger pulls, keyboard pulls, cancellation, room picker, cabinet drawing, goals, and ranking UI.
 - `src/replay.ts` / `src/server.ts` / `src/database.ts`: replay verification, same-site Worker endpoints, and prepared D1 queries.
-- `db/schema.ts` / `drizzle/`: leaderboard schema and generated migrations.
+- `src/timer.ts` / `src/clock-server.ts`: aiming clock, daily targets, and server timing verification.
+- `src/account.ts` / `src/account-ui.ts` / `src/account-server.ts`: account-scoped cloud progress, retry caches, cosmetics, and private replay-verified history.
+- `db/schema.ts` / `drizzle/`: same-Site leaderboard, saves, history, and clock schema with append-only migrations.
 - `src/audio.ts`, `src/little-orbit.mp3`, `src/dotling.ts`, and `src/dotfall-plush-atlas.png`: the unchanged soundtrack/audio controls and original DOT-inspired plush cast.
 
-The historical review and video/submission documents remain as the earlier release record. This request does not authorize another submission or any publishing.
+The historical review and video/submission documents remain as the earlier release record. Do not resubmit the Side Quest entry or submit test scores to the live leaderboard.

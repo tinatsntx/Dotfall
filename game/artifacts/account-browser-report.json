@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "guest clock starts on first pull",
+    "guest timed win survives sign-in and enters history",
+    "member cosmetics gated",
+    "cloud progress and wardrobe restore in a second browser",
+    "overtime can finish, caps gold and stays out of ranking while entering private history",
+    "sign-out restores guest progress without leaking account history or member wardrobe",
+    "cloud failure leaves play available and recovers on retry"
+  ],
+  "errors": []
+}

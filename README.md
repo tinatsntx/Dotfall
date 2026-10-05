@@ -1,6 +1,6 @@
 # DOTFALL
 
-**October 2 release:** Five rooms and the requested gameplay/leaderboard changes are live on the existing DOTFALL Site. [Release proof and remaining verification](game/RELEASE.md) records version 5, its exact source commit, and the live D1 checks. The owner reports that the side quest is already submitted; do not resubmit it. Earlier submission documents are historical.
+**October 5 release:** Seven rooms, Daily, Endless, aiming timers, and signed-in cloud progress/history/cosmetics are live on the existing DOTFALL Site as version 7. Everyone can play; only signed-in, unassisted runs that meet the timed rules can rank. [Release proof and remaining real-sign-in verification](game/RELEASE.md) records the exact source, deployment, and live checks. The owner reports the Side Quest is already submitted; do not resubmit it. Earlier submission documents are historical.
 
 
 A small browser slingshot/pinball puzzle, programmed with GPT-6.1 Sol (extra-high reasoning) and published to ChatGPT Sites.

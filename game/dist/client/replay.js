@@ -6,7 +6,10 @@ export function recordRoom(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value))
         return null;
     const data = value, endless = data.roomId === 'endless';
-    if (Object.keys(data).sort().join(',') !== (endless ? 'assisted,roomId,rulesVersion,seed,shots' : 'assisted,roomId,rulesVersion,shots'))
+    if (data.clockId !== undefined && (!/^[a-f0-9-]{36}$/.test(data.clockId)))
+        return null;
+    const keys = Object.keys(data).filter(k => k !== 'clockId').sort().join(',');
+    if (keys !== (endless ? 'assisted,roomId,rulesVersion,seed,shots' : 'assisted,roomId,rulesVersion,shots'))
         return null;
     const room = endless ? (validSeed(data.seed) ? endlessRoom(data.seed) : undefined) : roomById(data.roomId);
     if (!room || data.rulesVersion !== RULES_VERSION || data.assisted !== false || !Array.isArray(data.shots) || !data.shots.length || data.shots.length > room.shots || !data.shots.every(validAim))
@@ -28,5 +31,5 @@ export function replayWin(value) {
     // A room must be won; an endless run must be over.
     if (room.endless ? state.outcome === 'playing' : state.outcome !== 'won')
         return null;
-    return { room, state, record: { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: data.shots.map(a => ({ power: a.power })), ...(room.endless ? { seed: room.endless.seed } : {}) } };
+    return { room, state, record: { roomId: room.id, rulesVersion: RULES_VERSION, assisted: false, shots: data.shots.map(a => ({ power: a.power })), ...(data.clockId ? { clockId: data.clockId } : {}), ...(room.endless ? { seed: room.endless.seed } : {}) } };
 }

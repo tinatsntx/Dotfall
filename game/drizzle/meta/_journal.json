@@ -8,6 +8,13 @@
       "when": 1790990623776,
       "tag": "0000_dapper_vulture",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1791232480318,
+      "tag": "0001_nappy_scarlet_spider",
+      "breakpoints": true
     }
   ]
 }

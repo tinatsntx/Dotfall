@@ -1,3 +1,24 @@
+# DOTFALL timer and member perks — October 5, 2026
+
+This update implements the owner-approved account perks and aiming-time targets. It is published as version 7 on the existing public DOTFALL Site; see RELEASE.md for exact IDs and read-only live checks. Earlier handoffs below are historical.
+
+- Guests can play all seven Rooms, Daily, and Endless, view public top tens, and earn existing cosmetics. Sign-in offers cloud progress, personal results, a Starlight halo, and a Midnight cabinet; these cosmetics do not change scoring.
+- Rooms 1–2 allow 120 seconds of aiming, Rooms 3–4 allow 100, and Rooms 5–7 allow 80. Daily targets are ten seconds per authored par shot, shared by everyone playing that date. Endless remains untimed.
+- The aiming clock starts with the first pull or keyboard launch, continues between shots, and pauses during flights/cascades. Expiry does not end play. A win over target still unlocks the next room but earns at most two stars and does not rank. The win panel reports elapsed and target.
+- The server records round timing, accepts one replayable shot per pause, validates sequence, and bounds animation exclusions. Ranking requires a matching completed server clock within target and replay verification. A missing/expired/unavailable clock saves a verified personal result without ranking it. No client-supplied elapsed time or score can establish eligibility. Anonymous clocks use random round capabilities that can be claimed once after sign-in. They expire after an hour; completed wins awaiting sign-in after that remain personal results. This validates recorded timing and gameplay, not whether a human supplied inputs; existing tool-fired rounds stay assisted and never submit scores.
+- Cloud data is keyed by the trusted player header, with separate account caches and guest storage. Save merges keep maximum stars/bests/daily progress, derive streaks from daily wins, and preserve unsynced changes for retry. Guest progress is imported only through an explicit button. This personal convenience data is not leaderboard evidence.
+- Server-verified results enter private history, including overtime results; the UI displays the most recent 50. Exact submission retries are idempotent. Assisted play remains personal browser/cloud progress and does not produce ranked results or verified result-history entries.
+- New append-only migration `0001_nappy_scarlet_spider.sql` creates `player_saves`, `player_history`, and `play_clocks`. The deployed `0000` migration and leaderboard table are unchanged. Production never creates schema at runtime.
+- Rules version is `5-timed`, giving the new timing eligibility its own leaderboards. Earlier scores and earned progress are preserved. Email never appears in API responses; account caches use an opaque hash. The UI discloses that Site editors can read emails, saves, and history.
+
+## Verification
+
+All 61 Node tests pass: existing rules/physics/daily/endless checks plus cloud authentication, player isolation, concurrent merge, idempotent history, clock sequence/claim checks, target calculation, pause/resume, and overtime exclusion. All five browser checks pass with no page errors, covering the original desktop/touch/music/320px/200%-text checks, seven room/daily/endless wins, guest sign-in return, member cosmetics, a second browser restoring the cloud wardrobe/progress/history, account sign-out isolation, overtime completion/capped stars/unranked history, and cloud retry.
+
+Browser account tests use the loopback synthetic identity and local SQLite only. Real ChatGPT sign-in and signed-in production writes still require a human acceptance playthrough. No test scores are to be submitted to the live Site. Do not resubmit the Side Quest.
+
+---
+
 # DOTFALL replay update — October 5, 2026 (second pass)
 
 This section adds to the plunger redesign below and supersedes its room table, rules version, and test counts. Nothing was pushed, published, or deployed, and the live site was not opened or changed.
