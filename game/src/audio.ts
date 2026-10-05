@@ -80,6 +80,10 @@ export class GameAudio{
  private track:HTMLAudioElement;
  private routed=false;
  private playing=false;
+ private monitor:ReturnType<typeof setInterval>|null=null;
+ private attempt=0;private requestedAt=0;private failed=false;private reported='';
+ private contextMoving=false;private mediaMoving=false;
+ private previousContext=0;private previousMedia=0;private contextAdvancedAt=0;private mediaAdvancedAt=0;
  private voices=new Set<AudioScheduledSourceNode>();
  private pullStep=0;private pullAt=-1;private effectCount=0;private lastEffect:EffectKind|null=null;
  music=true;effects=true;volume=.25;effectsVolume=.7;started=false;
@@ -88,16 +92,42 @@ export class GameAudio{
   this.track.loop=true;this.track.volume=this.volume;
   this.track.addEventListener('playing',()=>{this.playing=true;this.report();});
   this.track.addEventListener('pause',()=>{this.playing=false;this.report();});
-  this.track.addEventListener('error',()=>this.status('Music could not load. Press Enable audio to retry.',true));
+  this.track.addEventListener('waiting',()=>{this.playing=false;this.report();});
+  this.track.addEventListener('timeupdate',()=>this.checkProgress());
+  this.track.addEventListener('error',()=>{this.failed=true;this.report();});
   document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){this.cancelEffects();this.track.pause();void this.context?.suspend().catch(()=>{});}
+   if(document.hidden){this.attempt++;this.contextMoving=false;this.mediaMoving=false;this.cancelEffects();this.track.pause();void this.context?.suspend().catch(()=>{});}
    else if(this.started&&(this.music||this.effects))void this.start();
   });
+  window.addEventListener('pagehide',()=>{if(this.monitor)clearInterval(this.monitor);this.monitor=null;});
+  window.addEventListener('pageshow',()=>{if(this.started)this.watch();});
  }
  private musicLevel(){return this.music?Math.pow(this.volume,.6)*.6:0;}
+ private watch(){if(!this.monitor)this.monitor=setInterval(()=>this.checkProgress(),250);}
+ private checkProgress(){
+  const now=performance.now(),context=this.context?.currentTime??0,media=this.track.currentTime;
+  if(context>this.previousContext+.001){this.contextMoving=true;this.contextAdvancedAt=now;}else if(now-this.contextAdvancedAt>1250)this.contextMoving=false;
+  if(Math.abs(media-this.previousMedia)>.001&&!this.track.paused){this.mediaMoving=true;this.mediaAdvancedAt=now;}else if(now-this.mediaAdvancedAt>1250)this.mediaMoving=false;
+  this.previousContext=context;this.previousMedia=media;this.report();
+ }
+ private health(){
+  const contextReady=this.context===null||(this.context.state==='running'&&this.contextMoving);
+  const playing=this.music&&this.playing&&!this.track.paused&&this.mediaMoving&&contextReady&&!document.hidden;
+  const waiting=this.started&&!document.hidden&&((this.music&&this.volume>0&&!playing)||(this.effects&&this.effectsVolume>0&&this.context!==null&&!contextReady));
+  const needsGesture=waiting&&(this.failed||performance.now()-this.requestedAt>=1500);
+  return{playing,contextReady,needsGesture,starting:waiting&&!needsGesture};
+ }
+ // Retry in the actual release/click/key gesture; a press-down request may stay suspended on iOS.
+ unlock(){if(this.started&&!document.hidden&&(this.music||this.effects)){const h=this.health();if(!h.contextReady||(this.music&&!h.playing))void this.start();}}
  async start():Promise<void>{
-  this.started=true;
+  if(document.hidden)return;
+  const recheck=!this.started||this.failed||this.health().needsGesture;this.started=true;const token=++this.attempt;
+  if(recheck){this.failed=false;this.requestedAt=performance.now();this.contextMoving=false;this.mediaMoving=false;this.previousContext=this.context?.currentTime??0;this.previousMedia=this.track.currentTime;this.contextAdvancedAt=this.mediaAdvancedAt=this.requestedAt;}
+  this.watch();
+  if(!this.music&&!this.effects){this.report();return;}
   try{
+   // Use the playback category where supported, rather than iOS's silent-switch ambient category.
+   try{const session=(navigator as Navigator&{audioSession?:{type:string}}).audioSession;if(session&&session.type!=='playback')session.type='playback';}catch{}
    if(!this.context){
     const AudioCtor=window.AudioContext||(window as Window&{webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
     if(AudioCtor){this.context=new AudioCtor();this.context.addEventListener('statechange',()=>this.report());this.musicGain=this.context.createGain();this.effectGain=this.context.createGain();this.musicGain.gain.value=this.musicLevel();this.effectGain.gain.value=this.effects?this.effectsVolume*.85:0;
@@ -109,14 +139,15 @@ export class GameAudio{
    // Both requests happen inside the click/tap gesture, before any await.
    const resume=this.context?.resume()??Promise.resolve();
    const play=this.music&&!document.hidden?this.track.play():Promise.resolve();
-   await Promise.all([resume,play]);this.report();
-  }catch{if(!this.music||this.diagnostics().playing)this.report();else this.status('Audio is paused. Press Enable audio to start it.',true);}
+   if(this.context){const prime=this.context.createBufferSource();prime.buffer=this.context.createBuffer(1,1,this.context.sampleRate);prime.connect(this.effectGain!);prime.addEventListener('ended',()=>prime.disconnect(),{once:true});prime.start();}
+   this.report();await Promise.all([resume,play]);if(token===this.attempt)this.checkProgress();
+  }catch{if(token===this.attempt){this.failed=true;this.report();}}
  }
  private report(){
-  const blocked=this.music&&this.started&&(!this.playing||(this.context!==null&&this.context.state!=='running'))&&!document.hidden;
-  this.status(blocked?'Audio is paused. Press Enable audio to start it.':this.music?(this.playing?'Music playing · Little Orbit':'Music ready · starts with Play'):'Music off',blocked);
+  const h=this.health(),message=h.needsGesture?'Sound needs a tap. Press Enable audio to start it.':h.starting?'Starting sound…':this.music?(h.playing?'Music playing · Little Orbit':'Music ready · starts with your first pull'):'Music off';
+  const key=message+'/'+h.needsGesture;if(key!==this.reported){this.reported=key;this.status(message,h.needsGesture);}
  }
- setMusic(on:boolean){this.music=on;if(!on){this.track.pause();this.updateGain();this.report();}else{this.updateGain();if(this.started)void this.start();}}
+ setMusic(on:boolean){this.music=on;if(!on){this.attempt++;this.failed=false;this.track.pause();this.updateGain();this.report();}else{this.updateGain();if(this.started)void this.start();}}
  setEffects(on:boolean){this.effects=on;if(!on)this.cancelEffects();if(this.context&&this.effectGain)this.effectGain.gain.setTargetAtTime(on?this.effectsVolume*.85:0,this.context.currentTime,.01);if(on&&this.started)void this.start();}
  private updateGain(){if(this.context&&this.musicGain){this.musicGain.gain.cancelScheduledValues(this.context.currentTime);this.musicGain.gain.setTargetAtTime(this.musicLevel(),this.context.currentTime,.025);}if(!this.routed)this.track.volume=this.volume;}
  setVolume(volume:number){this.volume=volume;this.updateGain();}
@@ -132,5 +163,5 @@ export class GameAudio{
   }
   synthEffect(ctx,this.effectGain!,kind,value,voice=>{this.voices.add(voice);voice.addEventListener('ended',()=>this.voices.delete(voice),{once:true});});
  }
- diagnostics(){const playing=this.music&&this.playing&&(!this.context||this.context.state==='running');return{contexts:this.context?1:0,loops:playing?1:0,state:this.context?.state??'media-only',music:this.music,effects:this.effects,volume:this.volume,effectsVolume:this.effectsVolume,effectCount:this.effectCount,lastEffect:this.lastEffect,activeEffects:this.voices.size,bufferSeconds:Number.isFinite(this.track.duration)?this.track.duration:0,playing,currentTime:this.track.currentTime,routed:this.routed,outputGain:this.musicGain?.gain.value??this.track.volume};}
+ diagnostics(){const h=this.health();return{contexts:this.context?1:0,loops:h.playing?1:0,state:this.context?.state??'media-only',music:this.music,effects:this.effects,volume:this.volume,effectsVolume:this.effectsVolume,effectCount:this.effectCount,lastEffect:this.lastEffect,activeEffects:this.voices.size,bufferSeconds:Number.isFinite(this.track.duration)?this.track.duration:0,playing:h.playing,starting:h.starting,needsGesture:h.needsGesture,contextReady:h.contextReady,currentTime:this.track.currentTime,routed:this.routed,outputGain:this.musicGain?.gain.value??this.track.volume};}
 }

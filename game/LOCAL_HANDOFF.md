@@ -1,3 +1,11 @@
+# DOTFALL first-touch audio fix — October 5, 2026
+
+The owner reported silence on iPhone until pausing and restarting music. This update retries audio resume/play in trusted release/click/key gestures, primes the existing context, and uses playback-session routing where the browser supports it. The header and equalizer require advancing audio clocks before claiming playback; blocked or stalled requests offer one-tap recovery. Music/effects mute preferences stay independent. WebKit touch compatibility clicks are deduplicated even when labeled as mouse events, preventing a single tap from immediately toggling music back off.
+
+The existing context/source are reused, and gameplay/ranking rules and database schema stay unchanged. Regression fixtures cover denied media, a suspended press-down, a frozen clock, an unresolved resume promise, one-tap recovery, and deliberate music mute. The Windows WebKit binary has no Web Audio support: its tests cover HTML music fallback and real touch event ordering; context/effects fixtures use Chrome. Physical iPhone speaker output remains unverified. Current deployment evidence is in RELEASE.md.
+
+---
+
 # DOTFALL sound and haptics update — October 5, 2026
 
 This follow-up implements richer gameplay sounds and independent vibration requested by the owner. It is published as version 8 on the same public DOTFALL Site. Earlier releases below remain historical; current publication proof is in RELEASE.md.

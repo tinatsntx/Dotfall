@@ -260,10 +260,12 @@ function start(){if(started)return;started=true;void audio.start();render();el('
 // Commit button taps on pointerup and suppress only their duplicate touch click.
 function bindButton(id:string,action:()=>void){
  const button=el(id);let tap:{id:number;x:number;y:number}|null=null,lastTouch=-1000;
- button.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.isPrimary)tap={id:e.pointerId,x:e.clientX,y:e.clientY};});
+ button.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')lastTouch=-1000;else if(e.isPrimary)tap={id:e.pointerId,x:e.clientX,y:e.clientY};});
  button.addEventListener('pointercancel',()=>{tap=null;});
  button.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const previous=tap;tap=null;if(Math.hypot(e.clientX-previous.x,e.clientY-previous.y)>12||(button as HTMLButtonElement).disabled)return;e.preventDefault();lastTouch=performance.now();action();});
- button.addEventListener('click',e=>{const touchClick=!(e instanceof PointerEvent)||e.pointerType==='touch'||(e as MouseEvent&{sourceCapabilities?:{firesTouchEvents:boolean}}).sourceCapabilities?.firesTouchEvents;if(e.detail!==0&&touchClick&&performance.now()-lastTouch<700)return;action();});
+ // WebKit can label the compatibility click as a mouse PointerEvent. A real
+ // mouse press clears this marker; keyboard/assistive clicks have detail zero.
+ button.addEventListener('click',e=>{if(e.detail!==0&&performance.now()-lastTouch<700)return;action();});
 }
 // Keyboard pulls hold the plunger back until Enter lets go or Escape eases it.
 function holdPull(value:number){if(!interactive()||phase!=='ready')return;aim={power:Math.max(0,Math.min(100,Math.round(value)))};beginClock();held=true;charge=aim.power;if(audio.pull(charge))buzz(4);render();announce();say(`${aim.power}% power. Enter lets go.`);}
@@ -285,12 +287,14 @@ el('launcher').addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)
 el('launcher').addEventListener('pointercancel',cancelDrag);el('launcher').addEventListener('lostpointercapture',()=>{if(drag)cancelDrag();});window.addEventListener('keydown',e=>{if(e.key!=='Escape'||(!drag&&!held))return;e.preventDefault();if(drag)cancelDrag();else easePull();});
 function gameKey(e:KeyboardEvent){if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key)||!interactive()||phase!=='ready')return;e.preventDefault();if(!started)start();if(e.key.startsWith('Arrow'))holdPull(aim.power+({ArrowDown:5,ArrowUp:-5,ArrowRight:1,ArrowLeft:-1} as Record<string,number>)[e.key]);else void launch();}
 for(const id of ['board','launcher'])el(id).addEventListener('keydown',gameKey);
-function syncMusicButton(){const on=audio.started&&audio.music;el('sound-start').textContent=on?'♫ Pause music':'♫ Play music';el('sound-start').setAttribute('aria-pressed',String(on));}
+function syncMusicButton(){const state=audio.diagnostics();el('sound-start').textContent=state.playing?'♫ Pause music':audio.music&&state.needsGesture?'♫ Enable sound':audio.music&&state.starting?'♫ Starting sound…':'♫ Play music';el('sound-start').setAttribute('aria-pressed',String(state.playing));}
 function hapticControls(){const button=el('haptics') as HTMLButtonElement;button.disabled=!haptics.available;button.textContent=haptics.available?`Haptics ${haptics.enabled?'on':'off'}`:'Haptics unavailable';button.setAttribute('aria-pressed',String(haptics.available&&haptics.enabled));el('haptics-note').textContent=haptics.available?'Short taps on supported phones. Independent of sound.':'Vibration is not available in this browser.';}
 bindButton('haptics',()=>haptics.toggle());hapticControls();
 function audioButtons(){for(const [id,value]of [['music',audio.music],['effects',audio.effects]] as const){el(id).textContent=`${id==='music'?'Music':'Effects'} ${value?'on':'off'}`;el(id).setAttribute('aria-pressed',String(value));}syncMusicButton();}
 bindButton('music',()=>{audio.setMusic(!audio.music);audioButtons();});bindButton('effects',()=>{audio.setEffects(!audio.effects);audioButtons();});
-bindButton('sound-start',()=>{if(!audio.started){audio.setMusic(true);void audio.start();}else audio.setMusic(!audio.music);audioButtons();});bindButton('enable-audio',()=>void audio.start());
+bindButton('sound-start',()=>{if(audio.music&&audio.diagnostics().needsGesture)void audio.start();else if(!audio.started){audio.setMusic(true);void audio.start();}else audio.setMusic(!audio.music);audioButtons();});bindButton('enable-audio',()=>void audio.start());
+// Keep iOS unlock calls inside recognized gestures, including touch release after a captured pull.
+for(const type of ['touchend','pointerup','click','keydown'])document.addEventListener(type,e=>{if(e.isTrusted&&!(e.target as Element)?.closest?.('#sound-start,#music,#effects,#enable-audio'))audio.unlock();},{passive:true});
 el('effects-volume').addEventListener('input',()=>{const value=Number((el('effects-volume') as HTMLInputElement).value);audio.setEffectsVolume(value/100);el('effects-volume-label').textContent=`${value}%`;});
 el('volume').addEventListener('input',()=>{const value=Number((el('volume') as HTMLInputElement).value);audio.setVolume(value/100);el('volume-label').textContent=`${value}%`;});
 window.addEventListener('resize',()=>{if(drag)cancelDrag();else drawField();});new ResizeObserver(drawField).observe(el('board'));dress();renderRooms();renderWardrobe();render();void initializeScores();

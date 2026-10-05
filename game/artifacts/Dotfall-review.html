@@ -1225,6 +1225,17 @@ class GameAudio {
     track;
     routed = false;
     playing = false;
+    monitor = null;
+    attempt = 0;
+    requestedAt = 0;
+    failed = false;
+    reported = '';
+    contextMoving = false;
+    mediaMoving = false;
+    previousContext = 0;
+    previousMedia = 0;
+    contextAdvancedAt = 0;
+    mediaAdvancedAt = 0;
     voices = new Set();
     pullStep = 0;
     pullAt = -1;
@@ -1242,9 +1253,14 @@ class GameAudio {
         this.track.volume = this.volume;
         this.track.addEventListener('playing', () => { this.playing = true; this.report(); });
         this.track.addEventListener('pause', () => { this.playing = false; this.report(); });
-        this.track.addEventListener('error', () => this.status('Music could not load. Press Enable audio to retry.', true));
+        this.track.addEventListener('waiting', () => { this.playing = false; this.report(); });
+        this.track.addEventListener('timeupdate', () => this.checkProgress());
+        this.track.addEventListener('error', () => { this.failed = true; this.report(); });
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
+                this.attempt++;
+                this.contextMoving = false;
+                this.mediaMoving = false;
                 this.cancelEffects();
                 this.track.pause();
                 void this.context?.suspend().catch(() => { });
@@ -1252,11 +1268,73 @@ class GameAudio {
             else if (this.started && (this.music || this.effects))
                 void this.start();
         });
+        window.addEventListener('pagehide', () => { if (this.monitor)
+            clearInterval(this.monitor); this.monitor = null; });
+        window.addEventListener('pageshow', () => { if (this.started)
+            this.watch(); });
     }
     musicLevel() { return this.music ? Math.pow(this.volume, .6) * .6 : 0; }
+    watch() { if (!this.monitor)
+        this.monitor = setInterval(() => this.checkProgress(), 250); }
+    checkProgress() {
+        const now = performance.now(), context = this.context?.currentTime ?? 0, media = this.track.currentTime;
+        if (context > this.previousContext + .001) {
+            this.contextMoving = true;
+            this.contextAdvancedAt = now;
+        }
+        else if (now - this.contextAdvancedAt > 1250)
+            this.contextMoving = false;
+        if (Math.abs(media - this.previousMedia) > .001 && !this.track.paused) {
+            this.mediaMoving = true;
+            this.mediaAdvancedAt = now;
+        }
+        else if (now - this.mediaAdvancedAt > 1250)
+            this.mediaMoving = false;
+        this.previousContext = context;
+        this.previousMedia = media;
+        this.report();
+    }
+    health() {
+        const contextReady = this.context === null || (this.context.state === 'running' && this.contextMoving);
+        const playing = this.music && this.playing && !this.track.paused && this.mediaMoving && contextReady && !document.hidden;
+        const waiting = this.started && !document.hidden && ((this.music && this.volume > 0 && !playing) || (this.effects && this.effectsVolume > 0 && this.context !== null && !contextReady));
+        const needsGesture = waiting && (this.failed || performance.now() - this.requestedAt >= 1500);
+        return { playing, contextReady, needsGesture, starting: waiting && !needsGesture };
+    }
+    // Retry in the actual release/click/key gesture; a press-down request may stay suspended on iOS.
+    unlock() { if (this.started && !document.hidden && (this.music || this.effects)) {
+        const h = this.health();
+        if (!h.contextReady || (this.music && !h.playing))
+            void this.start();
+    } }
     async start() {
+        if (document.hidden)
+            return;
+        const recheck = !this.started || this.failed || this.health().needsGesture;
         this.started = true;
+        const token = ++this.attempt;
+        if (recheck) {
+            this.failed = false;
+            this.requestedAt = performance.now();
+            this.contextMoving = false;
+            this.mediaMoving = false;
+            this.previousContext = this.context?.currentTime ?? 0;
+            this.previousMedia = this.track.currentTime;
+            this.contextAdvancedAt = this.mediaAdvancedAt = this.requestedAt;
+        }
+        this.watch();
+        if (!this.music && !this.effects) {
+            this.report();
+            return;
+        }
         try {
+            // Use the playback category where supported, rather than iOS's silent-switch ambient category.
+            try {
+                const session = navigator.audioSession;
+                if (session && session.type !== 'playback')
+                    session.type = 'playback';
+            }
+            catch { }
             if (!this.context) {
                 const AudioCtor = window.AudioContext || window.webkitAudioContext;
                 if (AudioCtor) {
@@ -1284,21 +1362,36 @@ class GameAudio {
             // Both requests happen inside the click/tap gesture, before any await.
             const resume = this.context?.resume() ?? Promise.resolve();
             const play = this.music && !document.hidden ? this.track.play() : Promise.resolve();
-            await Promise.all([resume, play]);
+            if (this.context) {
+                const prime = this.context.createBufferSource();
+                prime.buffer = this.context.createBuffer(1, 1, this.context.sampleRate);
+                prime.connect(this.effectGain);
+                prime.addEventListener('ended', () => prime.disconnect(), { once: true });
+                prime.start();
+            }
             this.report();
+            await Promise.all([resume, play]);
+            if (token === this.attempt)
+                this.checkProgress();
         }
         catch {
-            if (!this.music || this.diagnostics().playing)
+            if (token === this.attempt) {
+                this.failed = true;
                 this.report();
-            else
-                this.status('Audio is paused. Press Enable audio to start it.', true);
+            }
         }
     }
     report() {
-        const blocked = this.music && this.started && (!this.playing || (this.context !== null && this.context.state !== 'running')) && !document.hidden;
-        this.status(blocked ? 'Audio is paused. Press Enable audio to start it.' : this.music ? (this.playing ? 'Music playing · Little Orbit' : 'Music ready · starts with Play') : 'Music off', blocked);
+        const h = this.health(), message = h.needsGesture ? 'Sound needs a tap. Press Enable audio to start it.' : h.starting ? 'Starting sound…' : this.music ? (h.playing ? 'Music playing · Little Orbit' : 'Music ready · starts with your first pull') : 'Music off';
+        const key = message + '/' + h.needsGesture;
+        if (key !== this.reported) {
+            this.reported = key;
+            this.status(message, h.needsGesture);
+        }
     }
     setMusic(on) { this.music = on; if (!on) {
+        this.attempt++;
+        this.failed = false;
         this.track.pause();
         this.updateGain();
         this.report();
@@ -1349,7 +1442,7 @@ class GameAudio {
         }
         synthEffect(ctx, this.effectGain, kind, value, voice => { this.voices.add(voice); voice.addEventListener('ended', () => this.voices.delete(voice), { once: true }); });
     }
-    diagnostics() { const playing = this.music && this.playing && (!this.context || this.context.state === 'running'); return { contexts: this.context ? 1 : 0, loops: playing ? 1 : 0, state: this.context?.state ?? 'media-only', music: this.music, effects: this.effects, volume: this.volume, effectsVolume: this.effectsVolume, effectCount: this.effectCount, lastEffect: this.lastEffect, activeEffects: this.voices.size, bufferSeconds: Number.isFinite(this.track.duration) ? this.track.duration : 0, playing, currentTime: this.track.currentTime, routed: this.routed, outputGain: this.musicGain?.gain.value ?? this.track.volume }; }
+    diagnostics() { const h = this.health(); return { contexts: this.context ? 1 : 0, loops: h.playing ? 1 : 0, state: this.context?.state ?? 'media-only', music: this.music, effects: this.effects, volume: this.volume, effectsVolume: this.effectsVolume, effectCount: this.effectCount, lastEffect: this.lastEffect, activeEffects: this.voices.size, bufferSeconds: Number.isFinite(this.track.duration) ? this.track.duration : 0, playing: h.playing, starting: h.starting, needsGesture: h.needsGesture, contextReady: h.contextReady, currentTime: this.track.currentTime, routed: this.routed, outputGain: this.musicGain?.gain.value ?? this.track.volume }; }
 }
 
 
@@ -2007,13 +2100,17 @@ function start() { if (started)
 function bindButton(id, action) {
     const button = el(id);
     let tap = null, lastTouch = -1000;
-    button.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && e.isPrimary)
+    button.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse')
+        lastTouch = -1000;
+    else if (e.isPrimary)
         tap = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
     button.addEventListener('pointercancel', () => { tap = null; });
     button.addEventListener('pointerup', e => { if (!tap || tap.id !== e.pointerId)
         return; const previous = tap; tap = null; if (Math.hypot(e.clientX - previous.x, e.clientY - previous.y) > 12 || button.disabled)
         return; e.preventDefault(); lastTouch = performance.now(); action(); });
-    button.addEventListener('click', e => { const touchClick = !(e instanceof PointerEvent) || e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents; if (e.detail !== 0 && touchClick && performance.now() - lastTouch < 700)
+    // WebKit can label the compatibility click as a mouse PointerEvent. A real
+    // mouse press clears this marker; keyboard/assistive clicks have detail zero.
+    button.addEventListener('click', e => { if (e.detail !== 0 && performance.now() - lastTouch < 700)
         return; action(); });
 }
 // Keyboard pulls hold the plunger back until Enter lets go or Escape eases it.
@@ -2093,7 +2190,7 @@ else
     void launch(); }
 for (const id of ['board', 'launcher'])
     el(id).addEventListener('keydown', gameKey);
-function syncMusicButton() { const on = audio.started && audio.music; el('sound-start').textContent = on ? '♫ Pause music' : '♫ Play music'; el('sound-start').setAttribute('aria-pressed', String(on)); }
+function syncMusicButton() { const state = audio.diagnostics(); el('sound-start').textContent = state.playing ? '♫ Pause music' : audio.music && state.needsGesture ? '♫ Enable sound' : audio.music && state.starting ? '♫ Starting sound…' : '♫ Play music'; el('sound-start').setAttribute('aria-pressed', String(state.playing)); }
 function hapticControls() { const button = el('haptics'); button.disabled = !haptics.available; button.textContent = haptics.available ? `Haptics ${haptics.enabled ? 'on' : 'off'}` : 'Haptics unavailable'; button.setAttribute('aria-pressed', String(haptics.available && haptics.enabled)); el('haptics-note').textContent = haptics.available ? 'Short taps on supported phones. Independent of sound.' : 'Vibration is not available in this browser.'; }
 bindButton('haptics', () => haptics.toggle());
 hapticControls();
@@ -2103,13 +2200,19 @@ function audioButtons() { for (const [id, value] of [['music', audio.music], ['e
 } syncMusicButton(); }
 bindButton('music', () => { audio.setMusic(!audio.music); audioButtons(); });
 bindButton('effects', () => { audio.setEffects(!audio.effects); audioButtons(); });
-bindButton('sound-start', () => { if (!audio.started) {
+bindButton('sound-start', () => { if (audio.music && audio.diagnostics().needsGesture)
+    void audio.start();
+else if (!audio.started) {
     audio.setMusic(true);
     void audio.start();
 }
 else
     audio.setMusic(!audio.music); audioButtons(); });
 bindButton('enable-audio', () => void audio.start());
+// Keep iOS unlock calls inside recognized gestures, including touch release after a captured pull.
+for (const type of ['touchend', 'pointerup', 'click', 'keydown'])
+    document.addEventListener(type, e => { if (e.isTrusted && !e.target?.closest?.('#sound-start,#music,#effects,#enable-audio'))
+        audio.unlock(); }, { passive: true });
 el('effects-volume').addEventListener('input', () => { const value = Number(el('effects-volume').value); audio.setEffectsVolume(value / 100); el('effects-volume-label').textContent = `${value}%`; });
 el('volume').addEventListener('input', () => { const value = Number(el('volume').value); audio.setVolume(value / 100); el('volume-label').textContent = `${value}%`; });
 window.addEventListener('resize', () => { if (drag)

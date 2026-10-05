@@ -1,0 +1,25 @@
+{
+  "result": "passed",
+  "capabilities": [
+    {
+      "engine": "Chrome",
+      "webAudio": true
+    },
+    {
+      "engine": "WebKit",
+      "webAudio": false
+    }
+  ],
+  "checks": [
+    "Chrome: first phone touch starts advancing music and shared effect context",
+    "Chrome: denied playback displays recovery; single tap enables sound; later gestures preserve mute",
+    "Chrome: suspended press-down recovers on the same first touch release",
+    "Chrome: frozen context clock and pending resume cannot falsely show playback; one tap recovers",
+    "Chrome: gesture retries preserve music mute and independent effects",
+    "WebKit: first phone touch starts advancing music (media-only fallback)",
+    "WebKit: denied playback displays recovery; single tap enables sound; later gestures preserve mute"
+  ],
+  "errors": [],
+  "physicalIPhoneTested": false,
+  "limitation": "Windows WebKit tests HTML media fallback; Web Audio suspension fixtures run in Chrome. Physical iPhone audio remains unverified."
+}

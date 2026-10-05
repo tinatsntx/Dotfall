@@ -1,0 +1,36 @@
+{
+  "checkedAt": "2026-10-05T22:30:30.110Z",
+  "site": "https://dotfall.tinatsntx.chatgpt.site",
+  "version": 9,
+  "deployment": "appgdep_6ac424a2f0748191bdfeb7fcbc342a19",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "valid": true
+    },
+    {
+      "path": "/audio.js",
+      "status": 200,
+      "valid": true
+    },
+    {
+      "path": "/main.js",
+      "status": 200,
+      "valid": true
+    },
+    {
+      "path": "/api/session",
+      "status": 200,
+      "valid": true,
+      "rulesVersion": "5-timed"
+    },
+    {
+      "path": "/api/leaderboard?room=drop&version=5-timed",
+      "status": 200,
+      "valid": true
+    }
+  ],
+  "readOnly": true,
+  "scoresSubmitted": 0
+}

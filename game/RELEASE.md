@@ -1,3 +1,41 @@
+# DOTFALL first-touch audio release — October 5, 2026
+
+The audio startup fix is published as **version 9** on the existing public DOTFALL Site. Deployment succeeded at `2026-10-05T22:28:59.817296+00:00` (October 5, 5:28 p.m. America/Chicago).
+
+- Live URL: https://dotfall.tinatsntx.chatgpt.site/
+- Site: `appgprj_6abef61731048191bff427aa44a72887`
+- Saved version: **9**, `appgprj_6abef61731048191bff427aa44a72887~appgver_cda08ef8ff448191853456b2a2006717`
+- Sites source commit: `62f1a0db813835f9e501332ea1498a88086ff434`
+- Deployment: `appgdep_6ac424a2f0748191bdfeb7fcbc342a19`
+- Native deployment status: `succeeded`
+- Rules version remains `5-timed`
+- Archive SHA-256: `54e5ca9164f0bf82017ebeff5be30a823518fd6a9674efb24bf79d1e1a27327b`
+- GitHub export: `tinatsntx/Dotfall`, branch `main`, folder `game/`.
+
+## Changes and proof
+
+The owner reported silence on iPhone despite a Pause label; pausing/restarting enabled sound. Audio now retries resume/play in trusted touch release, click and key gestures, primes the existing shared context, and requests playback-category routing where supported. The header/equalizer require advancing media and context clocks before claiming playback. A rejected, stalled or unresolved startup offers one-tap Enable sound recovery. This detects stalled browser playback; it cannot measure a physical speaker or system mute.
+
+WebKit testing also exposed a compatibility click labeled as a mouse event after a touch pointerup, which toggled music twice. That duplicate is now suppressed; a new real mouse press clears suppression, and keyboard/assistive clicks remain usable. Requested music/effects mute choices persist through retries, and the existing context/source are reused.
+
+Version 8's source was opened before editing. All seven protected hosting/schema/migration files stayed byte-identical. Native `npm ci` reported zero vulnerabilities; **61 Node tests and all seven browser suites passed**. The new [audio-startup report](artifacts/audio-startup-report.json) covers first-touch playback, denied media, press-down suspension recovering on release, frozen context clocks, unresolved resume promises, single-tap recovery, mute preferences and one context/source. Chrome exercises Web Audio; the Windows WebKit binary lacks Web Audio and exercises HTML music fallback plus actual touch event ordering. **No physical iPhone speaker test is claimed.** Existing rules, timers, ranking and database schema are unchanged.
+
+## Read-only live checks
+
+All five checks in [audio-startup-live-checks.json](artifacts/audio-startup-live-checks.json) passed after deployment:
+
+| Request | Result |
+| --- | --- |
+| `GET /` | **200**, game and music element present. |
+| `GET /audio.js` | **200**, progress checks and playback routing present. |
+| `GET /main.js` | **200**, touch-release retries, Enable sound and click deduplication present. |
+| `GET /api/session` | **200**, rules version `5-timed`. |
+| `GET /api/leaderboard?room=drop&version=5-timed` | **200**, valid top/personal/total response. |
+
+No live test score or account write was submitted. The Side Quest was not resubmitted. The owner's physical iPhone retest remains the acceptance step for the reported device.
+
+---
+
 # DOTFALL sound and haptics release — October 5, 2026
 
 Richer gameplay effects and independent haptics are published as **version 8** on the existing public DOTFALL Site. Deployment succeeded at `2026-10-05T21:54:38.745299+00:00` (October 5, 4:54 p.m. America/Chicago).

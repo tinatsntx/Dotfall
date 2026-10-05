@@ -1,6 +1,6 @@
 # DOTFALL
 
-**October 5 release:** Seven rooms, Daily, Endless, aiming timers, richer gameplay sounds, independent haptics, and signed-in cloud progress/history/cosmetics are live on the existing DOTFALL Site as version 8. Everyone can play; only signed-in, unassisted runs that meet the timed rules can rank. [Release proof and remaining real-sign-in verification](game/RELEASE.md) records the exact source, deployment, and live checks. The owner reports the Side Quest is already submitted; do not resubmit it. Earlier submission documents are historical.
+**October 5 release:** Seven rooms, Daily, Endless, aiming timers, richer gameplay sounds, independent haptics, and signed-in cloud progress/history/cosmetics are live on the existing DOTFALL Site as version 9. First-touch audio now retries on release, confirms advancing playback before showing Pause, and offers one-tap recovery for a blocked start; WebKit duplicate touch clicks are suppressed. Everyone can play; only signed-in, unassisted runs that meet the timed rules can rank. [Release proof and remaining physical-device verification](game/RELEASE.md) records the exact source, deployment, and live checks. The owner reports the Side Quest is already submitted; do not resubmit it. Earlier submission documents are historical.
 
 
 A small browser slingshot/pinball puzzle, programmed with GPT-6.1 Sol (extra-high reasoning) and published to ChatGPT Sites.
