@@ -22,6 +22,24 @@ let drag:{id:number;startY:number;dy:number;previous:Aim}|null=null;
 let bands:PullBand[]=[],ringShots:number[]=[],bandKey='';
 // The shot whose bumpers, ring and gauge are on screen; it trails round.shots while a dot is in flight.
 let shownShot=0,shotLog:string[]=[];
+const lessonKey='dotfall.first-room-tips.v1';
+let lessonStep=0,lessonClosed=Boolean(progress.stars[ROOMS[0].id]);
+try{lessonClosed=lessonClosed||localStorage.getItem(lessonKey)==='done';}catch{}
+function closeLesson(){lessonClosed=true;try{localStorage.setItem(lessonKey,'done');}catch{}renderLesson();}
+function renderLesson(){
+ const intro=room.id===ROOMS[0].id,show=intro&&!lessonClosed&&['ready','aiming','end'].includes(phase),step=phase==='end'?2:lessonStep;
+ const card=el('first-room-tips');card.hidden=!intro||lessonClosed;card.style.visibility=show?'':'hidden';card.inert=!show;
+ el('replay-tips').hidden=!intro||!lessonClosed;
+ const titles=['1 / 3 · Pull & release','2 / 3 · Match four','3 / 3 · Clear every goal'];
+ const copy=[held||drag&&drag.dy>=geometry().cell*.25?'Let go to shoot. The side numbers show the destination column.':'Pull the dot down; release to shoot. More pull goes farther left.',
+  'Line up 4 of one color: across, up/down, or diagonal.',
+  round.outcome==='won'?'You cleared both color goals! That wins the room.':`Clear ${room.goals.R} red + ${room.goals.B} blue within ${room.shots} shots. Score alone won’t win.`];
+ if(show){for(const [id,text]of [['tip-title',titles[step]],['tip-copy',copy[step]],['tip-next',step===2?'Got it':'Next tip']])if(el(id).textContent!==text)el(id).textContent=text;
+ el('tip-match').hidden=step!==1;}
+ el('launcher').classList.toggle('teach-pull',show&&step===0);
+ el('board-frame').classList.toggle('teach-match',show&&step===1);
+ for(const id of ['goal-strip','goals'])el(id).classList.toggle('teach-goals',show&&step===2);
+}
 const account=new AccountUI({get:()=>progress,set:p=>{progress=p;},changed:()=>{dress();renderRooms();renderWardrobe();render();}});
 const aimClock=new AimClock();let overtimeAnnounced=false,clockStarted=false,roundClockId:string|null=null,clockOpening:Promise<void>|null=null,clockFailed=false;
 function beginClock(remote=true){
@@ -140,7 +158,7 @@ function render(frame?:Frame){
  el('waiting').innerHTML=Array.from({length:WIDTH},(_,c)=>{const piece=waitingPiece(room,c,round.cursors[c]);return `<span>${piece?dotling(piece):''}</span>`;}).join('');
  el('power-label').textContent=drag||held||lastFlight?`${Math.round(aim.power)}%`:'✧';
  el('board').setAttribute('aria-busy',String(phase==='winding'||phase==='flight'||phase==='resolving'));
- drawField();
+ renderLesson();drawField();
 }
 function geometry(){const board=el('board').getBoundingClientRect(),arena=el('arena').getBoundingClientRect(),cell=board.width/7;return{board,arena,cell,x:board.left-arena.left,y:board.top-arena.top};}
 function drawField(){
@@ -153,16 +171,18 @@ function drawField(){
  const shell=`M ${point(left,0)} L ${point(left,top)} L ${point(EXIT.x,top)} A ${(outer-EXIT.x)*cell} ${(LANE.top-top)*cell} 0 0 1 ${point(outer,LANE.top)} L ${point(outer,floor)} L ${point(inner,floor)} L ${point(inner,gate)}`;
  const well=`M ${point(inner,gate)} L ${point(inner,floor)} L ${point(outer,floor)} L ${point(outer,LANE.top)} A ${(outer-EXIT.x)*cell} ${(LANE.top-top)*cell} 0 0 0 ${point(EXIT.x,top)} L ${point(EXIT.x,FIELD.ceiling+.5)} A ${(inner-EXIT.x)*cell} ${(gate-FIELD.ceiling-.5)*cell} 0 0 1 ${point(inner,gate)} Z`;
  const cap=LANE.rest+.5+pulled,coils=7,spring=Array.from({length:coils+1},(_,i)=>`${i?'L':'M'} ${px(LANE.x+(i===0||i===coils?0:i%2?.26:-.26))} ${py(cap+(floor-cap)*i/coils)}`).join(' ');
- // The gauge outside the lane: how far to pull for each column on this board.
- const key=room.id+(room.endless?.seed??'')+round.board.map(c=>c.length).join('')+'/'+round.shots;if(key!==bandKey&&(phase==='ready'||phase==='aiming'||phase==='end'||!bandKey)){bandKey=key;shownShot=round.shots;bands=pullBands(round.board,bumpersAt(room,shownShot));ringShots=ringPulls(round,room);}
+ // Only the introductory Drop Room teaches pull distance with column guides.
+ const showGuide=room.id===ROOMS[0].id;
+ const key=room.id+(room.endless?.seed??'')+round.board.map(c=>c.length).join('')+'/'+round.shots;if(key!==bandKey&&(phase==='ready'||phase==='aiming'||phase==='end'||!bandKey)){bandKey=key;shownShot=round.shots;bands=showGuide?pullBands(round.board,bumpersAt(room,shownShot)):[];ringShots=showGuide?ringPulls(round,room):[];}
  const at=(p:number)=>py(LANE.rest+.5+compression(p)),strip=px(outer+.1),size=Math.max(8,cell*.27),mark=LANE.rest+.5+compression(aim.power);
  const gauge=bands.map(b=>{const y0=at(b.from-.5),y1=at(b.to+.5),kind=b.bumper?'band-bumper':b.column===null?'band-full':b.column%2?'band-odd':'band-even',label=b.bumper?'✦':b.column===null?'':String(b.column+1);
   return `<rect class="band ${kind}" x="${strip}" y="${y0}" width="${cell*.12}" height="${Math.max(0,y1-y0)}"/>${label&&b.to-b.from>=2?`<text class="band-label" x="${strip+cell*.34}" y="${(y0+y1)/2}" font-size="${size}">${label}</text>`:''}`;}).join('')
   // Pulls that thread the lit ring are marked in the ring's own color.
   +ringShots.filter((p,i)=>ringShots[i-1]!==p-1).map(from=>{let to=from;while(ringShots.includes(to+1))to++;return `<rect class="band-ring" x="${strip-cell*.05}" y="${at(from-.5)}" width="${cell*.22}" height="${Math.max(2,at(to+.5)-at(from-.5))}" rx="2"/>`;}).join('');
  const ring=ringAt(room,shownShot),target=ring&&round.outcome==='playing'?`<circle class="ring" cx="${px(ring.x)}" cy="${py(ring.y)}" r="${cell*.27}"/><circle class="ring-core" cx="${px(ring.x)}" cy="${py(ring.y)}" r="${cell*.07}"/>`:'';
+ const guideMark=showGuide?`<path class="gauge-mark" d="M ${point(outer-.03,mark)} l ${-.24*cell} ${-.13*cell} v ${.26*cell} Z"/>`:'';
  const rails=el('field-rails');rails.setAttribute('viewBox',`0 0 ${arena.width} ${arena.height}`);
- rails.innerHTML=`<path class="lane-well" d="${well}"/><path class="rail-shadow" d="${shell}"/><path class="rail" d="${shell}"/>${target}<path class="gate" d="M ${point(inner,gate)} L ${point(inner-.32,LANE.top-.2)}"/>${gauge}<path class="gauge-mark" d="M ${point(outer-.03,mark)} l ${-.24*cell} ${-.13*cell} v ${.26*cell} Z"/><path class="spring" d="${spring}"/><path class="rod" d="M ${point(LANE.x,cap)} V ${knob}"/><path class="plunger-cap" d="M ${point(LANE.x-.4,cap)} H ${px(LANE.x+.4)}"/><circle class="knob" cx="${px(LANE.x)}" cy="${knob}" r="${grip}"/><circle class="knob-shine" cx="${px(LANE.x)-grip*.3}" cy="${knob-grip*.3}" r="${grip*.28}"/>`;
+ rails.innerHTML=`<path class="lane-well" d="${well}"/><path class="rail-shadow" d="${shell}"/><path class="rail" d="${shell}"/>${target}<path class="gate" d="M ${point(inner,gate)} L ${point(inner-.32,LANE.top-.2)}"/>${gauge}${guideMark}<path class="spring" d="${spring}"/><path class="rod" d="M ${point(LANE.x,cap)} V ${knob}"/><path class="plunger-cap" d="M ${point(LANE.x-.4,cap)} H ${px(LANE.x+.4)}"/><circle class="knob" cx="${px(LANE.x)}" cy="${knob}" r="${grip}"/><circle class="knob-shine" cx="${px(LANE.x)-grip*.3}" cy="${knob-grip*.3}" r="${grip*.28}"/>`;
  // The grab zone covers the lane from the dot to the knob; the dot rides the cap.
  const launcher=el('launcher'),width=Math.max(cell*1.3,48),zoneTop=LANE.rest-.6;
  launcher.style.width=`${width}px`;launcher.style.left=`${px(LANE.x)-width/2}px`;launcher.style.top=`${py(zoneTop)}px`;launcher.style.height=`${knobRest+grip+6-py(zoneTop)}px`;
@@ -213,6 +233,7 @@ async function launch(source:'pull'|'tool'='pull'):Promise<boolean>{
    render(frame);if(!await delay(frame.kind==='placed'?130:frame.kind==='clear'?(last?900:380):frame.kind==='gravity'?220:260,token))return false;el('score-pop').hidden=true;
   }}else{audio.effect('miss');buzz([18,30,10]);say(shot.reason==='full'?'That stack is full. Shot spent.':'That one never settled. Shot spent.');if(!await delay(450,token))return false;}
  el('arena').classList.remove('finale');
+ if(room.id===ROOMS[0].id&&!lessonClosed)lessonStep=Math.max(lessonStep,Math.min(2,round.shots));
  shownShot=round.shots;visible=cloneBoard(round.board);shownScore=round.score;shownCollected={...round.collected};wave=1;phase=round.outcome==='playing'?'resolving':'end';render();
  if(phase==='end')showEnd();else{await resumeClock(token);if(token!==epoch)return false;phase='ready';render();}if(phase!=='end'&&turn)say(`${power}% · ${ring?`ring +${RING_BONUS} · `:''}${shot.rebounds?`${shot.rebounds} rebound${shot.rebounds===1?'':'s'} · `:''}${turn.frames.some(f=>f.kind==='clear')?`Nice cascade from column ${shot.column!+1}.`:`Landed in column ${shot.column!+1}.`}`);
  announce();return true;
@@ -248,6 +269,7 @@ async function shareRun(stars:number){
 }
 function cancelDrag(){if(!drag)return;audio.resetPull();audio.effect('release');haptics.cancel();const {id,previous}=drag;drag=null;aim=previous;charge=0;held=false;if(phase==='aiming')phase='ready';if(el('launcher').hasPointerCapture(id))el('launcher').releasePointerCapture(id);render();say('Pull canceled. No shot used.');}
 function restart(forcePlay=false){
+ lessonStep=0;
  // Every endless run starts from a fresh board.
  if(room.endless)room=endlessRoom(newSeed());
  epoch++;audio.cancelEffects();haptics.cancel();overtimeAnnounced=false;aimClock.reset();clockStarted=false;roundClockId=null;clockOpening=null;clockFailed=false;for(const [id,resolve]of waits){clearTimeout(id);resolve(false);}waits.clear();for(const animation of animations)animation.cancel();animations.clear();for(const node of flights)node.remove();flights.clear();
@@ -267,6 +289,9 @@ function bindButton(id:string,action:()=>void){
  // mouse press clears this marker; keyboard/assistive clicks have detail zero.
  button.addEventListener('click',e=>{if(e.detail!==0&&performance.now()-lastTouch<700)return;action();});
 }
+bindButton('tip-skip',closeLesson);
+bindButton('tip-next',()=>{if(phase==='end'||lessonStep===2)closeLesson();else{lessonStep++;renderLesson();}});
+bindButton('replay-tips',()=>{lessonClosed=false;lessonStep=0;renderLesson();});
 // Keyboard pulls hold the plunger back until Enter lets go or Escape eases it.
 function holdPull(value:number){if(!interactive()||phase!=='ready')return;aim={power:Math.max(0,Math.min(100,Math.round(value)))};beginClock();held=true;charge=aim.power;if(audio.pull(charge))buzz(4);render();announce();say(`${aim.power}% power. Enter lets go.`);}
 function easePull(){if(!held)return;audio.resetPull();audio.effect('release');haptics.cancel();held=false;charge=0;render();say('Pull eased. No shot used.');}bindButton('restart',()=>restart());

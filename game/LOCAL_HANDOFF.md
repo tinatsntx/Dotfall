@@ -1,3 +1,13 @@
+# DOTFALL Room 1 teaching and guide limits — October 8, 2026
+
+The owner asked to keep numbered destination guides only beside the Room 1 plunger, then chose interactive tips for the first few moves. This combines the existing local Room 1 guide restriction with a three-step walkthrough. Initial tips teach dragging the dot down and releasing, matching four of one color in any straight direction, and collecting every required color before shots run out. The win explanation explicitly says score alone does not win.
+
+The compact card occupies the empty upper field in Room 1. Tips advance after real shots, allow manual Next, and support Skip/Got it plus How to play. Dismissal is saved locally; previously cleared Room 1 defaults to replay-only. Tip controls never fire, change score/assistance, reset the round, or start the clock. The first clock still starts on the first pull. Highlighting points to the plunger, board and goals. Guides/tips are absent from later rooms, Daily and Endless. The plunger, physics, room data, rules, account logic and schema are unchanged.
+
+The new onboarding browser check exercises Chrome and WebKit at 320px/375px, actual touch button handling, automatic/manual progression, the original two-shot 80-point Room 1 win, skip/reload/replay, later-mode exclusion, and 200% text without card/board overlap. The upper field expands for large text. Current deployment evidence is in RELEASE.md. No physical-device usability study is claimed.
+
+---
+
 # DOTFALL first-touch audio fix — October 5, 2026
 
 The owner reported silence on iPhone until pausing and restarting music. This update retries audio resume/play in trusted release/click/key gestures, primes the existing context, and uses playback-session routing where the browser supports it. The header and equalizer require advancing audio clocks before claiming playback; blocked or stalled requests offer one-tap recovery. Music/effects mute preferences stay independent. WebKit touch compatibility clicks are deduplicated even when labeled as mouse events, preventing a single tap from immediately toggling music back off.

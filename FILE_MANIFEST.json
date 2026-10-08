@@ -1,7 +1,7 @@
 {
   "project": "DOTFALL",
-  "export_date": "2026-10-05",
-  "state": "First-touch audio recovery and WebKit touch-click fix published to the existing public DOTFALL Site as version 9, rules 5-timed; release proof in game/RELEASE.md; physical iPhone retest pending; Side Quest already submitted; do not resubmit",
+  "export_date": "2026-10-08",
+  "state": "Room 1-only pull guides and skippable interactive tips published to the existing public DOTFALL Site as version 10, rules 5-timed; release proof in game/RELEASE.md; physical-device acceptance pending; Side Quest already submitted; do not resubmit",
   "files": [
     {
       "path": ".gitignore",
@@ -15,8 +15,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 2735,
-      "sha256": "7da3f42596836a85d5fbc8520e31ccf973b953525ef797fd35399c5cab76e1ac"
+      "bytes": 2702,
+      "sha256": "cca8b4b1ec2e9466ba43c1588e1145b34320e798dc98a0e36de5c0c843c7e666"
     },
     {
       "path": "START_HERE.md",
@@ -35,18 +35,18 @@
     },
     {
       "path": "game/LOCAL_HANDOFF.md",
-      "bytes": 24937,
-      "sha256": "43ad38207bfabd352a68c989256bfdaa172c43e4b488454d559ee0a056ae5432"
+      "bytes": 26420,
+      "sha256": "73c8df5ee98039ba023add404c3f589044b040e3da4b3252c421e5bbce9c43ae"
     },
     {
       "path": "game/README.md",
-      "bytes": 10786,
-      "sha256": "b8029dd5ffad8dbd0e19476798142d3de7e2259bc097e74e9b1d5b72f15bda8e"
+      "bytes": 11359,
+      "sha256": "87c6e143c1e3d0033593725633e5d3672ad937419001e69c1e3e09ca3c6fc840"
     },
     {
       "path": "game/RELEASE.md",
-      "bytes": 17425,
-      "sha256": "882d8835be418cb9e7c4d317b36739039fa75c58b1c7e1341218c42f24086ecd"
+      "bytes": 20669,
+      "sha256": "9380ede3d6b5eb6f79700e91c2f18f308045740642253e3bd6d30f6e19bc8e5b"
     },
     {
       "path": "game/REVIEW.md",
@@ -55,8 +55,8 @@
     },
     {
       "path": "game/artifacts/Dotfall-review.html",
-      "bytes": 5798422,
-      "sha256": "bd557ed7149f3a7935bcf0d44a960548a41c5c6a59fcc98909634f4101495f5d"
+      "bytes": 5802561,
+      "sha256": "f8cfd103d4d25eb05e3679867ce617e68ada794fc4a5dc56b2b1127e3819cdda"
     },
     {
       "path": "game/artifacts/account-browser-report.json",
@@ -65,18 +65,18 @@
     },
     {
       "path": "game/artifacts/account-phone.png",
-      "bytes": 515796,
-      "sha256": "1ba849a5b1a9ce7b03ededd303f7f28e63e1571f5050b2251bce1c5d9477892f"
+      "bytes": 515766,
+      "sha256": "b06e2f9318a2181307172f234fee56ff53eb51e43872487a02632bdfcca98925"
     },
     {
       "path": "game/artifacts/arcade-effects-live.webm",
-      "bytes": 59605,
-      "sha256": "0613c1bf51fc55e1fcfec8ddecf8369312fb2c6caf0fe11fa5a594f0c736f4c1"
+      "bytes": 61218,
+      "sha256": "705bbc30190dbeb01f923e7364e9dd1f0b611a78c17bdf0c8a5bd63607c26a3c"
     },
     {
       "path": "game/artifacts/arcade-effects-preview.wav",
       "bytes": 2028644,
-      "sha256": "0702677997d586db5d34203cd86bfcc7f219e67af9854b19f6c995b05490d650"
+      "sha256": "39c930947cf25f23fec371a0cebed9980100e2332154330d8d32abbd162e1daa"
     },
     {
       "path": "game/artifacts/audio-report.json",
@@ -95,13 +95,13 @@
     },
     {
       "path": "game/artifacts/browser-report.json",
-      "bytes": 857,
-      "sha256": "ecaf74f32c5c583a64051e6585ba0936dcdbfd79a531eef1096a0aec7091685a"
+      "bytes": 878,
+      "sha256": "71e4873501ca0409c2f386a7508b0feb5285a274ef3ecb87bcdd36efcca6d406"
     },
     {
       "path": "game/artifacts/desktop.png",
-      "bytes": 1082564,
-      "sha256": "2ef38407ca0f72c09a0476388a88e69096b87591f9f2fbf1c6c06e236f889b90"
+      "bytes": 1081045,
+      "sha256": "1fa2ae2ef0390297424350907dc3d563d2a70ef813ae29e897b27ba333c34fc2"
     },
     {
       "path": "game/artifacts/dotfall-sites.tar.gz",
@@ -110,23 +110,43 @@
     },
     {
       "path": "game/artifacts/effects-browser-report.json",
-      "bytes": 3739,
-      "sha256": "e7ae522979646c70797391a20b306a5c27ed00afa63270db07e9ad0c06218336"
+      "bytes": 3741,
+      "sha256": "30ff3072fd60501cc1e50003d91f35c8163721edc31a8d22c7a70bcaf47e5d94"
     },
     {
       "path": "game/artifacts/five-rooms-desktop.png",
-      "bytes": 1086224,
-      "sha256": "3cf37dc9db260a69a823011a9e53e5facb57b12d41a1e03940e4e5912c398bb6"
+      "bytes": 1084553,
+      "sha256": "ddcf252ff95542b5445847de0b910ffb392076478dbd27a1e680c96ed053c73f"
     },
     {
       "path": "game/artifacts/five-rooms-phone-win.png",
-      "bytes": 457878,
-      "sha256": "64dcb9c6ccd5f60a45b18327c23f7087e6788a93b55b5de8428867eb8fd7b4cb"
+      "bytes": 457060,
+      "sha256": "df388c668f1387c2f30786fc676f8254c9d422344393eeaace9c858001fcd7c1"
     },
     {
       "path": "game/artifacts/handoff.json",
       "bytes": 869,
       "sha256": "e3533599735db2a1805f9a65518cc143dd9cc44d38853fd9c76c7413749bbb96"
+    },
+    {
+      "path": "game/artifacts/intro-live-checks.json",
+      "bytes": 742,
+      "sha256": "7e1120114db95dfe35102a32511745b5e376cad0fc97a3eac394b0065363e7ac"
+    },
+    {
+      "path": "game/artifacts/intro-plunger-guides-desktop.png",
+      "bytes": 955538,
+      "sha256": "d6a779dd6fb972923dd07587933177ae3530d498e03dfbfcd544c58c52fd0fc4"
+    },
+    {
+      "path": "game/artifacts/intro-plunger-guides-phone.png",
+      "bytes": 439446,
+      "sha256": "6029dafed7ff527ae6b3c32c133b74a43b8dd0483c7349646818e2594279ac2c"
+    },
+    {
+      "path": "game/artifacts/intro-tips-phone.png",
+      "bytes": 433668,
+      "sha256": "79d31232bdc7fe74ef4d11934bd7c04e064bde13b747dbb0014d35660a208525"
     },
     {
       "path": "game/artifacts/little-orbit.wav",
@@ -140,8 +160,8 @@
     },
     {
       "path": "game/artifacts/loss-phone.png",
-      "bytes": 489244,
-      "sha256": "6c3c721b2d4d019d4181ee53adb0197c72ed187df930eeee94221c1da9f6261a"
+      "bytes": 488549,
+      "sha256": "57654c6853e49143178eed60021dca1cca85db65870b095e250c37b1e154f977"
     },
     {
       "path": "game/artifacts/music-toggle-report.json",
@@ -164,9 +184,14 @@
       "sha256": "79350b10f5503011bcea6fe5d5b0ef5e1f2d88406f14a0ac6b46161a9c1a8876"
     },
     {
+      "path": "game/artifacts/onboarding-browser-report.json",
+      "bytes": 694,
+      "sha256": "da4bf2697f14fc4a76ffa6c5e749c9151c0feabbac2c782978de8e4ca951c199"
+    },
+    {
       "path": "game/artifacts/phone.png",
-      "bytes": 493784,
-      "sha256": "3ee3cd26d57799326d97c07cb328fcaa385dc457540c9c26f3b5e74e98c0b4c4"
+      "bytes": 491887,
+      "sha256": "6bb5997f755bfd45a47a8ced7caa9bd80b7135e00634dd27b20640a437b3c901"
     },
     {
       "path": "game/artifacts/review-report.json",
@@ -175,8 +200,8 @@
     },
     {
       "path": "game/artifacts/rooms-browser-report.json",
-      "bytes": 1413,
-      "sha256": "823ab00abda4d5a29fc15ab5c8b23603db83d71138e435718322840c2c1221c0"
+      "bytes": 1597,
+      "sha256": "20ac182c1ea9d1485a5f110590844a33f8efdccd00316459549ca01a5cc8deaf"
     },
     {
       "path": "game/artifacts/sound-haptics-live-checks.json",
@@ -185,8 +210,8 @@
     },
     {
       "path": "game/artifacts/text-200-phone.png",
-      "bytes": 440292,
-      "sha256": "af819b99f85326975fa5da630d6f698bf2b7bc853f5a4b1e29935c97abe27af1"
+      "bytes": 863517,
+      "sha256": "1992d240fb1e8b90598f63be6f5bc8aeedaff22e8cebd4006b8bfb7b54100471"
     },
     {
       "path": "game/artifacts/timed-live-checks.json",
@@ -195,8 +220,8 @@
     },
     {
       "path": "game/artifacts/win.png",
-      "bytes": 1042514,
-      "sha256": "06de61f78f2cea89b87715348b0993347d4690c44226652581c30aeb79330d44"
+      "bytes": 1040940,
+      "sha256": "44364da42dd4d4bd3a3829a751e790a55653bd19d1ce3e95e98863fcb0d5221f"
     },
     {
       "path": "game/db/schema.ts",
@@ -310,8 +335,8 @@
     },
     {
       "path": "game/dist/client/index.html",
-      "bytes": 6982,
-      "sha256": "df78ee02a8e66e0e347db609d52ce99861eb126346be0d6e512b9948beb55ee7"
+      "bytes": 7460,
+      "sha256": "cc81f239228d77c8d10bb0662163b97a6fb5d147522184003b7f68b80c15314e"
     },
     {
       "path": "game/dist/client/leaderboard-client.js",
@@ -325,8 +350,8 @@
     },
     {
       "path": "game/dist/client/main.js",
-      "bytes": 49382,
-      "sha256": "a592c93298784834669d57b997c86b82f951a267d7459079f7da46239c1ed612"
+      "bytes": 51812,
+      "sha256": "673cc54f92d0b2b6ea6e903cfc74fe9d7b0796fbfd3d7849ae9898359b4d0d9f"
     },
     {
       "path": "game/dist/client/physics.js",
@@ -360,8 +385,8 @@
     },
     {
       "path": "game/dist/client/style.css",
-      "bytes": 20371,
-      "sha256": "35317b254c5c88f60c62f5ce928d4346970f7f4bb1235727b6d84168ede17f6b"
+      "bytes": 21602,
+      "sha256": "476fcdc123d5f88938de9261d98c34bbdd6a9fb7a9da619bbc73d099e6309db4"
     },
     {
       "path": "game/dist/client/timer.js",
@@ -420,8 +445,8 @@
     },
     {
       "path": "game/dist/index.html",
-      "bytes": 6982,
-      "sha256": "df78ee02a8e66e0e347db609d52ce99861eb126346be0d6e512b9948beb55ee7"
+      "bytes": 7460,
+      "sha256": "cc81f239228d77c8d10bb0662163b97a6fb5d147522184003b7f68b80c15314e"
     },
     {
       "path": "game/dist/leaderboard-client.js",
@@ -435,8 +460,8 @@
     },
     {
       "path": "game/dist/main.js",
-      "bytes": 49382,
-      "sha256": "a592c93298784834669d57b997c86b82f951a267d7459079f7da46239c1ed612"
+      "bytes": 51812,
+      "sha256": "673cc54f92d0b2b6ea6e903cfc74fe9d7b0796fbfd3d7849ae9898359b4d0d9f"
     },
     {
       "path": "game/dist/physics.js",
@@ -480,8 +505,8 @@
     },
     {
       "path": "game/dist/style.css",
-      "bytes": 20371,
-      "sha256": "35317b254c5c88f60c62f5ce928d4346970f7f4bb1235727b6d84168ede17f6b"
+      "bytes": 21602,
+      "sha256": "476fcdc123d5f88938de9261d98c34bbdd6a9fb7a9da619bbc73d099e6309db4"
     },
     {
       "path": "game/dist/timer.js",
@@ -525,8 +550,8 @@
     },
     {
       "path": "game/package.json",
-      "bytes": 804,
-      "sha256": "6087476f1dc9e7785fa43406658ee3331a3ee66b11ecf80bd2ca5360e1b62163"
+      "bytes": 847,
+      "sha256": "e5607d6bc18637df0cb456b305598636b730624e572dafd7ef3faf3a75621d81"
     },
     {
       "path": "game/scripts/build.mjs",
@@ -625,8 +650,8 @@
     },
     {
       "path": "game/src/index.html",
-      "bytes": 6982,
-      "sha256": "df78ee02a8e66e0e347db609d52ce99861eb126346be0d6e512b9948beb55ee7"
+      "bytes": 7460,
+      "sha256": "cc81f239228d77c8d10bb0662163b97a6fb5d147522184003b7f68b80c15314e"
     },
     {
       "path": "game/src/leaderboard-client.ts",
@@ -640,8 +665,8 @@
     },
     {
       "path": "game/src/main.ts",
-      "bytes": 42908,
-      "sha256": "aa69a3acd1201fa5e969784c9aece6d4dd3ca04551fd196412a8bfd353a15be1"
+      "bytes": 44979,
+      "sha256": "167606fa6cc23d897fafc9814f8cbdce2d83b9c28ce98ded550b88bdfcee8daf"
     },
     {
       "path": "game/src/physics.ts",
@@ -680,8 +705,8 @@
     },
     {
       "path": "game/src/style.css",
-      "bytes": 20371,
-      "sha256": "35317b254c5c88f60c62f5ce928d4346970f7f4bb1235727b6d84168ede17f6b"
+      "bytes": 21602,
+      "sha256": "476fcdc123d5f88938de9261d98c34bbdd6a9fb7a9da619bbc73d099e6309db4"
     },
     {
       "path": "game/src/timer.ts",
@@ -715,8 +740,8 @@
     },
     {
       "path": "game/tests/browser-smoke.mjs",
-      "bytes": 10182,
-      "sha256": "533ae20af950ea00c085f57ee823bc8525aa49509aaa7374d58cf02eef454d20"
+      "bytes": 10688,
+      "sha256": "3d029d1d9aa2fd1c24df0994e0a6bc27599c226b410b75d614428f16af90fa83"
     },
     {
       "path": "game/tests/daily-routes.json",
@@ -754,6 +779,11 @@
       "sha256": "245f688ed28a3ea28f1f9d7ded901337c5a5a1c437d4dcb114081e386acb460e"
     },
     {
+      "path": "game/tests/onboarding-browser-check.mjs",
+      "bytes": 4889,
+      "sha256": "2f51b6fb091b393417b68fc0eca0572ee8213763cd8da6bd525aad0cb48271db"
+    },
+    {
       "path": "game/tests/physics.test.mjs",
       "bytes": 4811,
       "sha256": "d58aee4dabeb380340668899b82aba93d0cb32e5baf44683f1692f67d134f8b3"
@@ -770,8 +800,8 @@
     },
     {
       "path": "game/tests/rooms-browser-check.mjs",
-      "bytes": 14599,
-      "sha256": "1fd98c318bd3441d4fed99711453f6498fb34df38b387e1feeee17d286b4dbd5"
+      "bytes": 15479,
+      "sha256": "80e27a4ea1232d8b234d9f1deb4a3d72fa42bc0bb2b7f7a12a848a38a8240b84"
     },
     {
       "path": "game/tests/rooms.test.mjs",

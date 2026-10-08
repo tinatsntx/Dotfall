@@ -1,3 +1,33 @@
+# DOTFALL introductory guides and tips release — October 8, 2026
+
+The Room 1 guide restriction and interactive walkthrough are published as **version 10** on the existing public DOTFALL Site. Deployment succeeded at `2026-10-08T13:00:55.279301+00:00` (October 8, 8:00 a.m. America/Chicago).
+
+- Live URL: https://dotfall.tinatsntx.chatgpt.site/
+- Site: `appgprj_6abef61731048191bff427aa44a72887`
+- Saved version: **10**, `appgprj_6abef61731048191bff427aa44a72887~appgver_533d48e7c1848191933c798205c87202`
+- Sites source commit: `4225b254e65d3c86e04012a85a3c39b6ee63129c`
+- Deployment: `appgdep_6ac793fe4b7481918b5f90c9eea33c1a`
+- Native deployment status: `succeeded`
+- Rules version remains `5-timed`
+- Archive SHA-256: `b61f0ff4602905bdf5fef7e0f1aefb602c01397d8e280ce4648f1b82e77ab2e7`
+- GitHub export: `tinatsntx/Dotfall`, branch `main`, folder `game/`.
+
+## Changes and proof
+
+Only Room 1 shows the numbered destination bands and moving guide marker beside the plunger. Guides stay available on its replays and return when selecting it; all later rooms, Daily and Endless omit them. The prepared local guide change was preserved and audited before publication.
+
+First-time Room 1 play offers three compact interactive tips in the empty upper field: pull/release, four of one color in a straight line, and clear every required color within the shot budget. Score alone does not win. Tips advance after real shots or Next tip, highlight the relevant controls, support Skip/Got it, and can be reopened with How to play. Dismissal is saved locally. Tip controls do not fire a shot, change score/assistance, reset the round, or start the aiming clock. The layout expands for large text; during flight the card keeps its space and becomes inert/hidden. No later-room solutions are revealed.
+
+Version 9 source was opened before editing the Site checkout. Seven protected hosting/schema/migration files stayed byte-identical. Native `npm ci` reported zero vulnerabilities. **All 61 Node tests and eight browser suites passed.** [Onboarding evidence](artifacts/onboarding-browser-report.json) covers Chrome/WebKit at 320px and 375px, manual and shot-driven progression, the original two-shot 80-point Room 1 win, skip/reload/replay, mode exclusions and 200% text without card/board overlap. [Phone screenshot](artifacts/intro-tips-phone.png) shows the walkthrough with the plunger and numbered guide visible. Existing room data, physics, timed ranking, account behavior and database schema are unchanged. Automated browser checks are not physical-phone or human comprehension tests.
+
+## Read-only live checks
+
+[Live evidence](artifacts/intro-live-checks.json) records 200 responses for `/`, `/main.js`, `/api/session` (rules `5-timed`), and `/api/leaderboard?room=drop&version=5-timed`. An isolated phone-size browser verified the initial Room 1 tips/guide, absence in every later room/Daily/Endless, and restoration on return to Room 1. It fired no shots and made no application writes. Cloudflare browser-challenge POSTs are counted separately from application requests. Synthetic unlocks existed only in that isolated browser's local storage.
+
+No test score or account write was submitted to production. The Side Quest was not resubmitted.
+
+---
+
 # DOTFALL first-touch audio release — October 5, 2026
 
 The audio startup fix is published as **version 9** on the existing public DOTFALL Site. Deployment succeeded at `2026-10-05T22:28:59.817296+00:00` (October 5, 5:28 p.m. America/Chicago).

@@ -1,0 +1,11 @@
+{
+  "result": "passed",
+  "checks": [
+    "Chrome 320px: tips before first pull, manual/shot progression, unchanged two-shot win, skip/replay/reload, later-room/mode exclusion, 200% text",
+    "Chrome 375px: tips before first pull, manual/shot progression, unchanged two-shot win, skip/replay/reload, later-room/mode exclusion, 200% text",
+    "WebKit 320px: tips before first pull, manual/shot progression, unchanged two-shot win, skip/replay/reload, later-room/mode exclusion, 200% text",
+    "WebKit 375px: tips before first pull, manual/shot progression, unchanged two-shot win, skip/replay/reload, later-room/mode exclusion, 200% text"
+  ],
+  "errors": [],
+  "physicalPhoneTested": false
+}

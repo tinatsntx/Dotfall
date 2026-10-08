@@ -1,0 +1,34 @@
+{
+  "checkedAt": "2026-10-08T13:03:17.896Z",
+  "site": "https://dotfall.tinatsntx.chatgpt.site",
+  "version": 10,
+  "deployment": "appgdep_6ac793fe4b7481918b5f90c9eea33c1a",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/main.js",
+      "status": 200
+    },
+    {
+      "path": "/api/session",
+      "status": 200
+    },
+    {
+      "path": "/api/leaderboard?room=drop&version=5-timed",
+      "status": 200
+    },
+    {
+      "livePhoneUI": "passed",
+      "room1": "tips and numbered guide",
+      "laterRoomsDailyEndless": "no tips or numbered guide",
+      "shotsFired": 0
+    }
+  ],
+  "applicationWrites": [],
+  "platformChallengePosts": 1,
+  "scoresSubmitted": 0,
+  "physicalPhoneTested": false
+}

@@ -1,5 +1,6 @@
 {
   "checks": [
+    "column pull guides only in the introductory room, through shots, restart, reload and replay",
     "seven rooms with locked dots, a lit ring, and a bumper that moves between shots",
     "seven real-power room wins through the plunger",
     "phone goals alongside stats",
@@ -18,13 +19,14 @@
     "waiting dots shown under every column",
     "daily room for the local date, streak, and a share card with text",
     "lifetime stars unlock a hat and a cabinet color that persist",
+    "Daily and Endless omit pull guides; returning to the first room restores them",
     "endless run ends at the top, keeps its best, and matches a replay of its seed",
     "leaderboard failure preserves play and a retryable win"
   ],
   "errors": [],
   "impact": {
     "expectedMs": 788.0006442820762,
-    "measuredMs": 808.3999999761581
+    "measuredMs": 796.7000000476837
   },
   "rooms": {
     "drop": 3,

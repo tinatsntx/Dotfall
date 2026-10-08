@@ -1,7 +1,7 @@
 {
   "desktop": "passed",
   "phone": "passed",
-  "openingMs": 3190,
+  "openingMs": 3280,
   "errors": [],
   "checks": [
     "plunger pull distance sets power; sideways drift ignored",
@@ -9,7 +9,7 @@
     "deadzone/Escape/cancel/capture loss",
     "no chosen-column picker, landing ghost, trace line, power slider or launch button",
     "exact-power mouse pull",
-    "gauge marks every column and the bumper zone and follows the board",
+    "column pull guides only in the introductory room; later-room ring and plunger preserved",
     "no double shot",
     "all eight physical shots reach fixture win",
     "full stack spends shot",

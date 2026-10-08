@@ -10,6 +10,7 @@ import {fireShot,RULES_VERSION} from '../dist/gameplay.js';
 const routes=JSON.parse(await readFile(new URL('./room-routes.json',import.meta.url)));
 const dailyRoutes=JSON.parse(await readFile(new URL('./daily-routes.json',import.meta.url)));
 const browser=await launchBrowser(),errors=[],checks=[];
+async function checkGuide(page,expected){assert.equal(await page.locator('#field-rails .band-label').count()>0,expected);assert.equal(await page.locator('#field-rails .gauge-mark').count(),expected?1:0);if(!expected)assert.equal(await page.locator('#field-rails .band, #field-rails .band-ring').count(),0);assert.equal(await page.locator('#field-rails .knob').count(),1);}
 try{
  const {page:p}=await setup(browser,{gameRoom:'drop',viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:'reduce'},errors);
  await p.waitForFunction(()=>document.querySelector('#board-note').textContent!=='Loading scores…');
@@ -20,8 +21,8 @@ try{
  assert.equal(await p.locator('.mini-goal').count(),2);assert.equal(await p.locator('#shot-trace,#launch,#strength').count(),0);
  const launch=await p.locator('#launcher').boundingBox();assert(launch.y+launch.height<=812);
  for(const [i,room]of ROOMS.entries()){
-  assert.equal((await state(p)).room.id,room.id);let expected=newRound(room);
-  for(const aim of routes[room.id].aims){expected=fireShot(expected,room,aim).state;await setAim(p,aim);await fire(p);await ready(p);assert.equal((await state(p)).score,expected.score);}
+  assert.equal((await state(p)).room.id,room.id);await checkGuide(p,i===0);let expected=newRound(room);
+  for(const aim of routes[room.id].aims){expected=fireShot(expected,room,aim).state;await setAim(p,aim);await fire(p);await ready(p);assert.equal((await state(p)).score,expected.score);await checkGuide(p,i===0);}
   assert.equal((await state(p)).outcome,'won');assert.equal((await state(p)).assisted,false);assert.equal(await p.locator('#shot-trace').count(),0);
   assert(await p.locator('#score-signin').isVisible());assert((await p.locator('#win-ranking').textContent()).includes('Site editors'));
   if(i<ROOMS.length-1){assert.equal(await p.locator('#room-'+ROOMS[i+1].id).isDisabled(),false);await p.locator('#next-room').tap();}else assert.equal(await p.locator('#next-room').count(),0);
@@ -29,6 +30,8 @@ try{
  const progress=await p.evaluate(()=>JSON.parse(localStorage.getItem('dotfall.rooms.v1')));assert.equal(Object.keys(progress.stars).length,ROOMS.length);
  await p.screenshot({path:'artifacts/five-rooms-phone-win.png',fullPage:true});
  await p.reload();for(const room of ROOMS)assert.equal(await p.locator('#room-'+room.id).isDisabled(),false);
+ await checkGuide(p,true);await p.locator('#restart').tap();await checkGuide(p,true);await p.screenshot({path:'artifacts/intro-plunger-guides-phone.png',fullPage:true});
+ checks.push('column pull guides only in the introductory room, through shots, restart, reload and replay');
  // The locked room shows its three locked dots and the lit ring; the first room has neither.
  assert.equal(await p.locator('.piece.locked').count(),0);assert.equal(await p.locator('#field-rails .ring').count(),0);await p.locator('#room-locked').tap();assert.equal(await p.locator('.piece.locked .lock').count(),3);assert.equal(await p.locator('#field-rails .ring').count(),1);await p.locator('#room-shift').tap();const corner=await p.locator('.bumper').first().boundingBox();await setAim(p,{power:20});await fire(p);await ready(p);const moved=await p.locator('.bumper').first().boundingBox();assert(Math.abs(moved.x-corner.x)>30);await p.locator('#room-drop').tap();
  checks.push('seven rooms with locked dots, a lit ring, and a bumper that moves between shots');
@@ -74,6 +77,7 @@ try{
  const {page:m}=await setup(browser,{gameRoom:'drop',viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:'reduce'},errors);
  const today=await m.evaluate(()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;});
  await m.locator('#mode-daily').tap();assert.equal((await state(m)).room.id,'daily-'+today);assert.equal((await state(m)).mode,'daily');assert((await m.locator('#mode-note').textContent()).includes('Not cleared yet'));
+ await checkGuide(m,false);
  for(const power of dailyRoutes[dayNumber(today)%DAILY.length].clean){await setAim(m,{power});await fire(m);await ready(m);}
  let run=await state(m);assert.equal(run.outcome,'won');assert.equal(run.streak,1);assert((await m.locator('#mode-note').textContent()).includes('Streak 1 day'));assert((await m.locator('#end-panel').textContent()).includes('streak 1 day'));assert(await m.locator('#score-signin').isVisible());
  await m.locator('#share-result').tap();await m.locator('#share-text').waitFor({state:'visible'});const shared=await m.locator('#share-text').textContent();assert(shared.includes('The Daily Room · '+today));assert(/[●◎✦]/.test(shared));assert((await m.locator('#share-box img').getAttribute('src')).startsWith('data:image/png'));
@@ -88,11 +92,13 @@ try{
  checks.push('lifetime stars unlock a hat and a cabinet color that persist');
  // Endless: a seeded run that ends when a stack tops out, matching a replay of the same pulls.
  await m.locator('#mode-endless').tap();run=await state(m);assert.equal(run.mode,'endless');assert(Number.isInteger(run.room.seed));const seed=run.room.seed;let expected=newRound(endlessRoom(seed)),pulls=0;
+ await checkGuide(m,false);
  while((await state(m)).outcome==='playing'){assert(pulls++<80);const power=pulls%3?0:35;expected=fireShot(expected,endlessRoom(seed),{power}).state;await setAim(m,{power});await fire(m);await ready(m);}
  run=await state(m);assert.equal(expected.outcome,'lost');assert.equal(run.score,expected.score);assert.equal(run.shotsUsed,expected.shots);assert.equal(run.endlessBest,expected.score);
  assert(/Run over|New best run/.test(await m.locator('#end-panel').textContent()));assert.equal(await m.locator('#play-again').textContent(),'New run');assert(await m.locator('#score-signin').isVisible());assert.equal(await m.locator('#next-room').count(),0);
  const kept=JSON.parse(await m.evaluate(()=>localStorage.getItem('dotfall.pending-win.v2')));assert.equal(kept.roomId,'endless');assert.equal(kept.seed,seed);
  await m.locator('#play-again').tap();assert.notEqual((await state(m)).room.seed,seed);assert.equal((await state(m)).shotsUsed,0);await m.locator('#mode-rooms').tap();assert.equal((await state(m)).room.id,'drop');
+ await checkGuide(m,true);checks.push('Daily and Endless omit pull guides; returning to the first room restores them');
  checks.push('endless run ends at the top, keeps its best, and matches a replay of its seed');
  // Storage and network denial leave the puzzle usable; pending score retries.
  const {page:offline}=await setup(browser,{gameRoom:'drop',reducedMotion:'reduce'},errors);
