@@ -6,7 +6,7 @@ const routes=JSON.parse(await readFile(new URL('./room-routes.json',import.meta.
 const browser=await launchBrowser(),errors=[],checks=[];
 try{
  const {page:p}=await setup(browser,{viewport:{width:375,height:812},gameRoom:'drop',reducedMotion:'reduce'},errors);
- await p.waitForFunction(()=>document.querySelector('#board-note').textContent!=='Loading scores…');
+ await p.waitForFunction(()=>!document.querySelector('#board-note').textContent.startsWith('Loading scores'));
  assert.equal(await p.locator('#timer-left').textContent(),'2:00');assert(await p.locator('#hat-halo').isDisabled());assert(await p.locator('#cabinet-midnight').isDisabled());
  await p.waitForTimeout(350);assert.equal((await state(p)).timer.elapsedMs,0);
  let id; p.on('request',r=>{if(r.url().endsWith('/api/clock')&&r.postDataJSON()?.action==='start')id=r.postDataJSON().id;});
@@ -14,7 +14,7 @@ try{
  await p.waitForTimeout(150);assert((await state(p)).timer.elapsedMs>0);
  for(const aim of routes.drop.aims){await setAim(p,aim);await fire(p);await ready(p);}
  assert.equal((await state(p)).outcome,'won');assert((await p.locator('#win-time').textContent()).includes('target 2:00'));
- await p.locator('#score-signin').click();await p.waitForFunction(()=>document.querySelector('#board-note').textContent!=='Loading scores…'&&!document.querySelector('#remove-score').hidden);
+ await p.locator('#score-signin').click();await p.waitForFunction(()=>!document.querySelector('#board-note').textContent.startsWith('Loading scores')&&!document.querySelector('#remove-score').hidden);
  await p.waitForFunction(()=>document.querySelector('#history-list').textContent.includes('Drop Room'));
  assert(!(await p.locator('#hat-halo').isDisabled()));await p.locator('#hat-halo').click();await p.locator('#cabinet-midnight').click();
  await p.waitForFunction(()=>document.querySelector('#account-note').textContent.startsWith('Progress saved.'));

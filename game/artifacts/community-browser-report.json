@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "score view before play produces no clock/activity",
+    "browsing retains elapsed aiming time and blocks hidden shots",
+    "Escape restores trigger focus",
+    "guest launch/win counted once and reload/sign-in add no rounds",
+    "top three adjacent to board; prominent 44px score button",
+    "320/375/1280px: dialog and page have no horizontal overflow",
+    "daily/endless labels and shot semantics follow selected mode",
+    "failures clear stale scores and do not fabricate zero activity"
+  ],
+  "errors": [],
+  "screenshotData": "Top-three screenshots use explicit synthetic Example names, not production counts."
+}

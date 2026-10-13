@@ -15,6 +15,13 @@
       "when": 1791232480318,
       "tag": "0001_nappy_scarlet_spider",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1791849834834,
+      "tag": "0002_flippant_trauma",
+      "breakpoints": true
     }
   ]
 }

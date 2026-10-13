@@ -1,5 +1,7 @@
 # DOTFALL
 
+**Review branch, not published:** A visible Leaderboard button, near-board top three and accurately labeled recorded-round activity are ready for review. See [implementation, independent review and verification](game/COMMUNITY_REVIEW.md). The live release below remains version 10 until approval.
+
 **October 8 release:** Version 10 adds skippable, interactive Room 1 tips for pulling, matching four, and clearing every color goal. The numbered pull guide is now limited to Room 1; later rooms, Daily and Endless require learned aiming. Seven rooms, Daily, Endless, aiming timers, gameplay sounds, haptics and signed-in cloud progress/history/cosmetics remain live on the existing Site. Everyone can play; only signed-in, unassisted runs that meet the timed rules can rank. [Release proof and remaining physical-device verification](game/RELEASE.md) records the exact source, deployment, and checks. The Side Quest is already submitted; do not resubmit it. Earlier submission documents are historical.
 
 

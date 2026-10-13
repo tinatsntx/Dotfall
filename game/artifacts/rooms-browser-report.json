@@ -26,7 +26,7 @@
   "errors": [],
   "impact": {
     "expectedMs": 788.0006442820762,
-    "measuredMs": 796.7000000476837
+    "measuredMs": 814.2000000476837
   },
   "rooms": {
     "drop": 3,
