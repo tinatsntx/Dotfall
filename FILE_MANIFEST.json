@@ -1040,8 +1040,8 @@
     },
     {
       "path": "video/requirements.txt",
-      "bytes": 63,
-      "sha256": "5145d46a8fb3e1092fcd36bf7bdda9f76a841932b207f8fc5a528d3778932a7c"
+      "bytes": 67,
+      "sha256": "2cec180e7e598ae617577f89ad587087cdc1bb560792523ee8b40fb48d4df169"
     },
     {
       "path": "video/source/cloud-originals/make-narration.py",
