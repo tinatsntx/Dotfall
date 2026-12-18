@@ -5,6 +5,7 @@ import {ROOMS,earnedStars,bumpersAt,ringAt,type Room} from './rooms.js';
 import {dailyRoom,endlessRoom,localDate,dailyDate} from './daily.js';
 import {readProgress,saveWin,store,unlocked,lifetimeStars,liveStreak,emptyProgress,type Progress} from './progress.js';
 import {getSession,getBoard,submitWin,deleteMyScores,rememberWin,pendingWin,forgetWin,clockRequest,type Session,type BoardResponse} from './leaderboard-client.js';
+import {RoundActivity,getActivity} from './activity-client.js';
 import {AccountUI} from './account-ui.js';
 import {AimClock,timeTarget,withinTime,formatTime} from './timer.js';
 import type {WinRecord} from './replay.js';
@@ -18,6 +19,11 @@ let progress:Progress=emptyProgress();try{progress=readProgress(localStorage);}c
 let room:Room=ROOMS[0],lastRoom:Room=ROOMS[0];
 let assisted=false,shotRecord:Aim[]=[],session:Session|null=null,currentWin:WinRecord|null=null,boardLoad=0,submission:Promise<void>|null=null,activeRecord:WinRecord|null=null;
 let round=newRound(room),visible=cloneBoard(round.board),aim:Aim={power:0},charge=0,held=false,started=false,phase:Phase='ready',wave=1,shownScore=0,shownCollected={...round.collected},epoch=0,lastFlight:PhysicalShot|null=null;
+const scoreDialog=el('leaderboard-dialog') as HTMLDialogElement;
+let scoresFocus:HTMLElement|null=null,activityLoad=0;
+let activityStorage:Storage|null=null;try{activityStorage=localStorage;}catch{}
+const activity=new RoundActivity(activityStorage,()=>void loadActivity());
+let roundActivity:ReturnType<RoundActivity['start']>|null=null;
 let drag:{id:number;startY:number;dy:number;previous:Aim}|null=null;
 let bands:PullBand[]=[],ringShots:number[]=[],bandKey='';
 // The shot whose bumpers, ring and gauge are on screen; it trails round.shots while a dot is in flight.
@@ -63,6 +69,7 @@ function drawTimer(){
  timer.textContent=target===null?'Open':elapsed>target?'Overtime':formatTime(target-elapsed);
  timer.parentElement?.classList.toggle('expired',target!==null&&elapsed>target);
  if(!overtimeAnnounced&&clockStarted&&target!==null&&elapsed>target&&interactive()){overtimeAnnounced=true;audio.effect('overtime');buzz([12,30,12]);}
+ el('scores-timer-note').textContent=phase==='end'?'Round finished. Take your time.':target===null?'Endless has no time limit.':!clockStarted?'Clock starts on your first pull.':`Time left: ${timer.textContent}. Aiming time continues while you browse.`;
  timer.setAttribute('aria-label',target===null?'Endless has no time limit':`Aiming ${formatTime(elapsed)} of ${formatTime(target)}. ${clockStarted?'':'Starts on your first pull.'}`);
 }
 const newSeed=()=>Math.floor(Math.random()*2**31);
@@ -76,15 +83,39 @@ const haptics=new GameHaptics(hapticControls,reduced);
 const waits=new Map<ReturnType<typeof setTimeout>,(ok:boolean)=>void>(),animations=new Set<Animation>(),flights=new Set<HTMLElement>();
 const audio=new GameAudio((message,needsGesture)=>{el('audio-note').textContent=message;el('enable-audio').hidden=!needsGesture;const playing=audio.diagnostics().playing;el('equalizer').classList.toggle('playing',playing);syncMusicButton();});
 function delay(ms:number,token:number){return new Promise<boolean>(resolve=>{const id=setTimeout(()=>{waits.delete(id);resolve(token===epoch);},reduced.matches?40:ms);waits.set(id,resolve);});}
-function interactive(){return (phase==='ready'||phase==='aiming')&&round.outcome==='playing';}
+function interactive(){return !scoreDialog.open&&(phase==='ready'||phase==='aiming')&&round.outcome==='playing';}
 function say(message:string){el('message').textContent=message;}
 function summary(){return{timer:{elapsedMs:aimClock.elapsed(),targetMs:timeTarget(room),started:clockStarted},room:{id:room.id,name:room.name,shotBudget:room.shots,goals:{...room.goals},seed:room.endless?.seed??null},mode:mode(),ring:ringAt(room,shownShot),lifetimeStars:lifetimeStars(progress),streak:liveStreak(progress,localDate()),endlessBest:progress.endless,rulesVersion:RULES_VERSION,assisted,phase,started,aim:{...aim},shotsUsed:round.shots,shotsRemaining:room.shots-round.shots,score:shownScore,collected:{...shownCollected},outcome:round.outcome,board:visible.map(c=>[...c]),reserveCursors:[...round.cursors],lastFlight:lastFlight?{column:lastFlight.column===null?null:lastFlight.column+1,reason:lastFlight.reason,rebounds:lastFlight.rebounds,bumperHits:lastFlight.collisions.filter(c=>c.target==='bumper').length}:null,audio:audio.diagnostics(),haptics:{enabled:haptics.enabled,available:haptics.available}};}
 function showBoard(data:BoardResponse){
  const body=el('leaderboard-body');body.replaceChildren();
+ const compact=el('top-three');compact.replaceChildren();
+ for(const entry of data.top.slice(0,3)){const li=document.createElement('li'),name=document.createElement('span'),score=document.createElement('strong');name.textContent=entry.name;score.textContent=String(entry.score);li.append(name,score);compact.append(li);}
+ el('top-three-note').textContent=data.top.length?'':'No verified scores yet. Your first win could lead the board.';
  for(const entry of data.top){const tr=document.createElement('tr');for(const value of [entry.rank,entry.name,entry.score,entry.shotsLeft]){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}body.append(tr);}
  el('board-note').textContent=data.top.length?'':'No verified scores yet. Yours could be first.';
 }
-async function loadBoard(){const token=++boardLoad,id=room.id,date=dailyDate(id);el('leaderboard-room').textContent=date?`${room.name} · ${date}`:room.name;el('leaderboard-left').textContent=room.endless?'Shots':'Left';el('leaderboard-body').replaceChildren();el('board-note').textContent='Loading scores…';try{const data=await getBoard(id);if(token===boardLoad)showBoard(data);}catch(e){if(token===boardLoad)el('board-note').textContent=e instanceof Error?e.message:'Leaderboard unavailable. You can still play.';}}
+async function loadActivity(){
+ const token=++activityLoad,id=room.id;
+ el('activity-summary').textContent='Loading round activity.';el('activity-detail').textContent='Loading round activity.';
+ try{const data=await getActivity(id);if(token!==activityLoad)return;
+  const since=data.trackingSince?new Date(data.trackingSince).toISOString().slice(0,10):null;
+  el('activity-summary').textContent=data.starts?data.starts+' round'+(data.starts===1?'':'s')+' started · '+data.completions+' completed':'No rounds recorded yet. Launch the first shot!';
+  el('activity-detail').textContent=since?'For this room and rules version since '+since+' (UTC): '+data.starts+' rounds started and '+data.completions+' completed.':'No rounds recorded for this room and rules version since activity tracking was added.';
+ }catch{if(token===activityLoad){el('activity-summary').textContent='Activity unavailable. You can still play.';el('activity-detail').textContent='Activity is unavailable right now; counts are not known.';}}
+}
+async function loadBoard(){
+ const token=++boardLoad,id=room.id,date=dailyDate(id),label=date?room.name+' · '+date:room.name;
+ el('leaderboard-room').textContent=label;el('compact-room').textContent=label;el('leaderboard-left').textContent=room.endless?'Shots':'Left';
+ el('leaderboard-body').replaceChildren();el('top-three').replaceChildren();el('board-note').textContent='Loading scores.';el('top-three-note').textContent='Loading scores.';void loadActivity();
+ try{const data=await getBoard(id);if(token===boardLoad)showBoard(data);}catch(e){if(token===boardLoad){const note=e instanceof Error?e.message:'Leaderboard unavailable. You can still play.';el('board-note').textContent=note;el('top-three-note').textContent=note;}}
+}
+function openScores(){
+ if(!['ready','end'].includes(phase)||scoreDialog.open)return;
+ if(held)easePull();scoresFocus=document.activeElement as HTMLElement|null;
+ scoreDialog.showModal();document.documentElement.classList.add('scores-open');drawTimer();void loadBoard();
+}
+scoreDialog.addEventListener('close',()=>{document.documentElement.classList.remove('scores-open');scoresFocus?.focus({preventScroll:true});});
+
 function rankLine(data:BoardResponse){if(data.ranked===false)return 'Saved in your history. Outside the time target or timing unavailable — not ranked.';const best=data.personal;return best?`${data.newBest?'New best!':'Your best '+best.bestScore+' ·'} #${best.rank} of ${best.total}`:'Win verified.';}
 function storedWin(){try{return pendingWin(localStorage);}catch{return null;}}
 function preserveWin(record:WinRecord){try{return rememberWin(localStorage,record);}catch{return false;}}
@@ -136,6 +167,7 @@ function renderWardrobe(){
  for(const [kind,items] of [['hat',HATS],['cabinet',CABINETS]] as const)for(const r of items)bindButton(`${kind}-${r.id}`,()=>{progress.wear[kind]=r.id;account.cache();dress();renderWardrobe();render();void account.sync();});
 }
 function render(frame?:Frame){
+ for(const id of ['open-leaderboard','open-top-scores'])(el(id) as HTMLButtonElement).disabled=!['ready','end'].includes(phase);
  drawTimer();
  if(frame){visible=cloneBoard(frame.board);shownScore=frame.score;shownCollected={...frame.collected};if(frame.wave)wave=frame.wave;}
  const run=Boolean(room.endless),wanted=COLORS.filter(c=>room.goals[c]);
@@ -213,12 +245,14 @@ async function flight(color:Color,shot:PhysicalShot,token:number,ring:FlightPoin
  return token===epoch;
 }
 async function launch(source:'pull'|'tool'='pull'):Promise<boolean>{
- if(phase!=='ready'||round.outcome!=='playing')return false;if(!started)start();beginClock(source!=='tool');
+ if(scoreDialog.open||phase!=='ready'||round.outcome!=='playing')return false;if(!started)start();beginClock(source!=='tool');
  const result=fireShot(round,room,aim);if(!result)return false;const {shot,turn,state:next,ring}=result,color=queuedPiece(room,round.shots)!,token=epoch,power=Math.round(aim.power),bumped=shot.collisions.some(hit=>hit.target==='bumper');
  phase='winding';await pauseClock(power,round.shots+1,token);if(token!==epoch)return false;
  // A tool launch winds the plunger back first, as a pull would.
  if(source==='tool'){phase='winding';charge=aim.power;render();if(!await delay(140,token))return false;}
- if(source==='tool')assisted=true;shotRecord.push({...aim});shotLog.push(!turn?'✕':bumped?'✦':ring?'◎':'●');
+ if(source==='tool')assisted=true;
+ if(!roundActivity)roundActivity=activity.start(room,aim);
+ shotRecord.push({...aim});shotLog.push(!turn?'✕':bumped?'✦':ring?'◎':'●');
  lastFlight=shot;phase='flight';charge=0;held=false;round=next;say(`${NAMES[color]} is on the way…`);audio.resetPull();audio.effect('launch',power);buzz(10);render();
  if(!await flight(color,shot,token,ring))return false;
  phase='resolving';
@@ -240,6 +274,7 @@ async function launch(source:'pull'|'tool'='pull'):Promise<boolean>{
 }
 function announce(){const run=Boolean(room.endless);el('accessible-status').textContent=`${room.name}. ${phase==='end'?(round.outcome==='won'?'You did it!':run?'Run over.':'Try again.'):'Ready.'} Score ${shownScore}. ${run?`${round.shots} shots taken.`:`${room.shots-round.shots} shots remaining.`} ${COLORS.filter(c=>room.goals[c]).map(c=>`${NAMES[c]} ${Math.max(0,room.goals[c]!-shownCollected[c])} remaining`).join('. ')} Power ${Math.round(aim.power)} percent.`;}
 function showEnd(){
+ if(roundActivity)activity.complete(roundActivity,shotRecord);
  const won=round.outcome==='won',run=Boolean(room.endless),date=dailyDate(room.id),before=lifetimeStars(progress),oldBest=progress.endless;let saved=true;
  if(won||run){try{saved=saveWin(account.storage,progress,room,round,withinTime(room,aimClock.elapsed()));}catch{saved=saveWin({setItem(){throw Error('Storage unavailable');}},progress,room,round,withinTime(room,aimClock.elapsed()));}renderRooms();renderWardrobe();}
  const stars=Math.min(earnedStars(room,round),withinTime(room,aimClock.elapsed())?3:2),record=run&&round.score>oldBest,after=lifetimeStars(progress),gifts=[...HATS,...CABINETS].filter(r=>r.stars>before&&r.stars<=after).map(r=>r.name);
@@ -269,6 +304,7 @@ async function shareRun(stars:number){
 }
 function cancelDrag(){if(!drag)return;audio.resetPull();audio.effect('release');haptics.cancel();const {id,previous}=drag;drag=null;aim=previous;charge=0;held=false;if(phase==='aiming')phase='ready';if(el('launcher').hasPointerCapture(id))el('launcher').releasePointerCapture(id);render();say('Pull canceled. No shot used.');}
 function restart(forcePlay=false){
+ if(scoreDialog.open)scoreDialog.close();roundActivity=null;
  lessonStep=0;
  // Every endless run starts from a fresh board.
  if(room.endless)room=endlessRoom(newSeed());
@@ -289,6 +325,8 @@ function bindButton(id:string,action:()=>void){
  // mouse press clears this marker; keyboard/assistive clicks have detail zero.
  button.addEventListener('click',e=>{if(e.detail!==0&&performance.now()-lastTouch<700)return;action();});
 }
+bindButton('open-leaderboard',openScores);bindButton('open-top-scores',openScores);bindButton('close-leaderboard',()=>scoreDialog.close());
+void activity.flush();window.addEventListener('online',()=>void activity.flush());setInterval(()=>void activity.flush(),30000);
 bindButton('tip-skip',closeLesson);
 bindButton('tip-next',()=>{if(phase==='end'||lessonStep===2)closeLesson();else{lessonStep++;renderLesson();}});
 bindButton('replay-tips',()=>{lessonClosed=false;lessonStep=0;renderLesson();});
@@ -301,7 +339,7 @@ setInterval(drawTimer,250);
 bindButton('refresh-scores',()=>void initializeScores());
 bindButton('remove-score',()=>{void (async()=>{const button=el('remove-score') as HTMLButtonElement;button.disabled=true;try{if(submission)await submission;await deleteMyScores();discardWin();currentWin=null;const ranking=document.getElementById('win-ranking');if(ranking)ranking.textContent='Your scores were removed.';await loadBoard();el('board-note').textContent='Your scores in all rooms were removed.';}catch(e){el('board-note').textContent=e instanceof Error?e.message:'Scores could not be removed.';}finally{button.disabled=false;}})();});
 el('launcher').addEventListener('pointerdown',e=>{
- if(phase!=='ready'||round.outcome!=='playing'||!e.isPrimary||e.button!==0)return;e.preventDefault();if(!started)start();beginClock();audio.resetPull();held=false;
+ if(scoreDialog.open||phase!=='ready'||round.outcome!=='playing'||!e.isPrimary||e.button!==0)return;e.preventDefault();if(!started)start();beginClock();audio.resetPull();held=false;
  drag={id:e.pointerId,startY:e.clientY,dy:0,previous:{...aim}};phase='aiming';el('launcher').setPointerCapture(e.pointerId);render();
 });
 // Only the downward part of a pull counts; the first quarter cell is a deadzone.
@@ -327,6 +365,6 @@ interface ModelContext{registerTool(tool:{name:string;description:string;inputSc
 const context=(document as Document&{modelContext?:ModelContext}).modelContext;
 if(context){const lifecycle=new AbortController();window.addEventListener('pagehide',()=>lifecycle.abort(),{once:true});const register=(tool:Parameters<ModelContext['registerTool']>[0])=>{try{void Promise.resolve(context.registerTool(tool,{signal:lifecycle.signal})).catch(()=>{});}catch{}};
  register({name:'read_dotfall_round',description:'Read the current Dotfall room, shot budget, board, plunger power, score, goals, flight, and actual audio playback state.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true},execute:()=>summary()});
- register({name:'launch_dotfall_shot',description:'Launch in the current room at a plunger power through the visible controls’ physics. Requires a ready round. Marks this round assisted and ineligible for ranking; never submits a score.',inputSchema:{type:'object',properties:{power:{type:'number',minimum:0,maximum:100}},required:['power'],additionalProperties:false},annotations:{readOnlyHint:false},async execute(input:unknown){const a=input as Aim;if(!Number.isFinite(a?.power)||a.power<0||a.power>100)throw new Error('Use power 0–100.');if(phase!=='ready'||round.outcome!=='playing')throw new Error('Wait for a ready round.');aim={power:a.power};held=false;render();if(!await launch('tool'))throw new Error('Shot unavailable.');return summary();}});
+ register({name:'launch_dotfall_shot',description:'Launch in the current room at a plunger power through the visible controls’ physics. Requires a ready round. Marks this round assisted and ineligible for ranking; never submits a score.',inputSchema:{type:'object',properties:{power:{type:'number',minimum:0,maximum:100}},required:['power'],additionalProperties:false},annotations:{readOnlyHint:false},async execute(input:unknown){const a=input as Aim;if(!Number.isFinite(a?.power)||a.power<0||a.power>100)throw new Error('Use power 0–100.');if(scoreDialog.open||phase!=='ready'||round.outcome!=='playing')throw new Error('Wait for a ready round.');aim={power:a.power};held=false;render();if(!await launch('tool'))throw new Error('Shot unavailable.');return summary();}});
  register({name:'restart_dotfall_round',description:'Restart the current Dotfall room, restoring its board, goals, queue, leftovers, and score.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false},execute:()=>{restart();return summary();}});
 }

@@ -358,8 +358,8 @@ function recordRoom(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const data = value, endless = data.roomId === "endless";
   if (data.clockId !== void 0 && !/^[a-f0-9-]{36}$/.test(data.clockId)) return null;
-  const keys = Object.keys(data).filter((k) => k !== "clockId").sort().join(",");
-  if (keys !== (endless ? "assisted,roomId,rulesVersion,seed,shots" : "assisted,roomId,rulesVersion,shots")) return null;
+  const keys2 = Object.keys(data).filter((k) => k !== "clockId").sort().join(",");
+  if (keys2 !== (endless ? "assisted,roomId,rulesVersion,seed,shots" : "assisted,roomId,rulesVersion,shots")) return null;
   const room = endless ? validSeed(data.seed) ? endlessRoom(data.seed) : void 0 : roomById(data.roomId);
   if (!room || data.rulesVersion !== RULES_VERSION || data.assisted !== false || !Array.isArray(data.shots) || !data.shots.length || data.shots.length > room.shots || !data.shots.every(validAim)) return null;
   return room;
@@ -558,6 +558,53 @@ async function verifiedTime(db, email, record) {
   return row.elapsed_ms;
 }
 
+// src/activity-server.ts
+var RECEIPT_MS = 7 * 864e5;
+var keys = (d) => Object.keys(d).sort().join(",");
+async function readActivity(db, roomId) {
+  const row = await db.prepare("SELECT starts,completions,tracking_since FROM round_activity WHERE room_id=? AND rules_version=?").bind(roomId, RULES_VERSION).first();
+  return { roomId, rulesVersion: RULES_VERSION, starts: row?.starts ?? 0, completions: row?.completions ?? 0, trackingSince: row?.tracking_since ?? null };
+}
+async function recordActivity(db, input) {
+  const d = input, now = Date.now();
+  if (!d || typeof d !== "object" || Array.isArray(d) || typeof d.id !== "string" || !/^\d{13}\.[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(d.id)) throw Error("Invalid round activity.");
+  const issued = Number(d.id.slice(0, 13));
+  if (issued > now + 3e5 || issued < now - RECEIPT_MS) throw Error("Round activity expired.");
+  const idHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(d.id))), (b) => b.toString(16).padStart(2, "0")).join("");
+  if (d.action === "start") {
+    const endless = d.roomId === "endless";
+    if (keys(d) !== (endless ? "action,firstShot,id,roomId,rulesVersion,seed" : "action,firstShot,id,roomId,rulesVersion") || d.rulesVersion !== RULES_VERSION || !validAim(d.firstShot)) throw Error("Invalid round activity.");
+    const room = endless ? validSeed(d.seed) ? endlessRoom(d.seed) : null : roomById(d.roomId);
+    if (!room || !fireShot(newRound(room), room, d.firstShot)) throw Error("Invalid first shot.");
+    const seed = room.endless?.seed ?? -1, power = d.firstShot.power;
+    await db.batch([
+      db.prepare("DELETE FROM round_receipts WHERE expires_at<?").bind(now),
+      db.prepare("INSERT INTO round_receipts (id_hash,room_id,rules_version,seed,first_power,completed,expires_at) VALUES (?,?,?,?,?,0,?) ON CONFLICT(id_hash) DO NOTHING").bind(idHash, room.id, RULES_VERSION, seed, power, issued + RECEIPT_MS),
+      db.prepare("INSERT INTO round_activity (room_id,rules_version,starts,completions,tracking_since) SELECT ?,?,1,0,? WHERE changes()=1 ON CONFLICT(room_id,rules_version) DO UPDATE SET starts=round_activity.starts+1").bind(room.id, RULES_VERSION, now)
+    ]);
+    const row = await db.prepare("SELECT * FROM round_receipts WHERE id_hash=?").bind(idHash).first();
+    if (!row || row.room_id !== room.id || row.rules_version !== RULES_VERSION || row.seed !== seed || row.first_power !== power) throw Error("Round activity does not match.");
+  } else if (d.action === "complete") {
+    if (keys(d) !== "action,id,shots") throw Error("Invalid round activity.");
+    const row = await db.prepare("SELECT * FROM round_receipts WHERE id_hash=?").bind(idHash).first();
+    if (!row || row.rules_version !== RULES_VERSION) throw Error("Start this round before completing it.");
+    const room = row.room_id === "endless" ? endlessRoom(row.seed) : roomById(row.room_id);
+    if (!room || !Array.isArray(d.shots) || !d.shots.length || d.shots.length > room.shots || !d.shots.every(validAim) || d.shots[0].power !== row.first_power) throw Error("Invalid round shots.");
+    let state = newRound(room);
+    for (const aim of d.shots) {
+      const shot = fireShot(state, room, aim);
+      if (!shot) throw Error("Invalid round shots.");
+      state = shot.state;
+    }
+    if (state.outcome === "playing") throw Error("This round is unfinished.");
+    await db.batch([
+      db.prepare("UPDATE round_receipts SET completed=1 WHERE id_hash=? AND completed=0").bind(idHash),
+      db.prepare("UPDATE round_activity SET completions=completions+1 WHERE room_id=? AND rules_version=? AND changes()=1").bind(row.room_id, RULES_VERSION)
+    ]);
+  } else throw Error("Unknown round activity action.");
+  return { recorded: true };
+}
+
 // src/server.ts
 function json(data, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
@@ -607,15 +654,34 @@ var server_default = { async fetch(request, env) {
   const url = new URL(request.url), path = url.pathname, email = emailKey(request.headers);
   if (!path.startsWith("/api/")) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Assets unavailable", { status: 503 });
   if (path === "/api/session" && request.method === "GET") return json({ signedIn: Boolean(email), displayName: email ? displayName(request.headers) : null, rulesVersion: RULES_VERSION, ...email ? { accountKey: await accountKey(email) } : {} });
-  if (!["/api/leaderboard", "/api/score", "/api/my-score", "/api/profile", "/api/clock"].includes(path)) return json({ error: "Not found" }, 404);
+  if (!["/api/leaderboard", "/api/score", "/api/my-score", "/api/profile", "/api/clock", "/api/activity"].includes(path)) return json({ error: "Not found" }, 404);
+  if (path === "/api/activity" && !["GET", "POST"].includes(request.method)) return json({ error: "Method not allowed" }, 405);
   if (path === "/api/profile" && !email) return json({ error: "Sign in with ChatGPT for cloud saves and history." }, 401);
   if (path === "/api/clock" && request.method !== "POST" || path === "/api/profile" && !["GET", "PUT"].includes(request.method) || path === "/api/leaderboard" && request.method !== "GET" || path === "/api/score" && request.method !== "POST" || path === "/api/my-score" && request.method !== "DELETE") return json({ error: "Method not allowed" }, 405);
   if (request.method !== "GET") {
-    if (!email && path !== "/api/clock") return json({ error: "Sign in with ChatGPT to save or remove a score." }, 401);
+    if (!email && path !== "/api/clock" && path !== "/api/activity") return json({ error: "Sign in with ChatGPT to save or remove a score." }, 401);
     if (request.headers.get("origin") !== url.origin || request.headers.get("sec-fetch-site") === "cross-site") return json({ error: "Same-origin request required." }, 403);
   }
   if (!env.DB) return json({ error: "Leaderboard unavailable. You can still play." }, 503);
   try {
+    if (path === "/api/activity") {
+      if (request.method === "GET") {
+        const id = url.searchParams.get("room"), known = id === "endless" ? id : roomById(id)?.id;
+        if (!known || url.searchParams.get("version") !== RULES_VERSION) return json({ error: "Unknown room or rules version." }, 400);
+        return json(await readActivity(env.DB, known));
+      }
+      let data;
+      try {
+        data = await boundedJson(request);
+      } catch {
+        return json({ error: "Invalid request." }, 400);
+      }
+      try {
+        return json(await recordActivity(env.DB, data));
+      } catch (e) {
+        return json({ error: e instanceof Error ? e.message : "Activity unavailable." }, 400);
+      }
+    }
     if (path === "/api/profile" && request.method === "GET") return json(await readProfile(env.DB, email));
     if (path === "/api/profile" || path === "/api/clock") {
       let data;

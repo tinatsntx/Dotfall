@@ -5,6 +5,7 @@ import {readProfile,saveProfile,saveHistory,accountKey} from './account-server.j
 import {updateClock,verifiedTime} from './clock-server.js';
 import {withinTime,timeTarget} from './timer.js';
 import {RULES_VERSION} from './gameplay.js';
+import {readActivity,recordActivity} from './activity-server.js';
 interface Env {DB?:Database;ASSETS?:{fetch(request:Request):Promise<Response>}}
 function json(data:unknown,status=200){return Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});}
 export function displayName(headers:Headers):string{
@@ -27,15 +28,25 @@ export default {async fetch(request:Request,env:Env):Promise<Response>{
  const url=new URL(request.url),path=url.pathname,email=emailKey(request.headers);
  if(!path.startsWith('/api/'))return env.ASSETS?env.ASSETS.fetch(request):new Response('Assets unavailable',{status:503});
  if(path==='/api/session'&&request.method==='GET')return json({signedIn:Boolean(email),displayName:email?displayName(request.headers):null,rulesVersion:RULES_VERSION,...(email?{accountKey:await accountKey(email)}:{})});
- if(!['/api/leaderboard','/api/score','/api/my-score','/api/profile','/api/clock'].includes(path))return json({error:'Not found'},404);
+ if(!['/api/leaderboard','/api/score','/api/my-score','/api/profile','/api/clock','/api/activity'].includes(path))return json({error:'Not found'},404);
+ if(path==='/api/activity'&&!['GET','POST'].includes(request.method))return json({error:'Method not allowed'},405);
  if(path==='/api/profile'&&!email)return json({error:'Sign in with ChatGPT for cloud saves and history.'},401);
  if((path==='/api/clock'&&request.method!=='POST')||(path==='/api/profile'&&!['GET','PUT'].includes(request.method))||(path==='/api/leaderboard'&&request.method!=='GET')||(path==='/api/score'&&request.method!=='POST')||(path==='/api/my-score'&&request.method!=='DELETE'))return json({error:'Method not allowed'},405);
  if(request.method!=='GET'){
-  if(!email&&path!=='/api/clock')return json({error:'Sign in with ChatGPT to save or remove a score.'},401);
+  if(!email&&path!=='/api/clock'&&path!=='/api/activity')return json({error:'Sign in with ChatGPT to save or remove a score.'},401);
   if(request.headers.get('origin')!==url.origin||request.headers.get('sec-fetch-site')==='cross-site')return json({error:'Same-origin request required.'},403);
  }
  if(!env.DB)return json({error:'Leaderboard unavailable. You can still play.'},503);
  try{
+  if(path==='/api/activity'){
+   if(request.method==='GET'){
+    const id=url.searchParams.get('room'),known=id==='endless'?id:roomById(id)?.id;
+    if(!known||url.searchParams.get('version')!==RULES_VERSION)return json({error:'Unknown room or rules version.'},400);
+    return json(await readActivity(env.DB,known));
+   }
+   let data:unknown;try{data=await boundedJson(request);}catch{return json({error:'Invalid request.'},400);}
+   try{return json(await recordActivity(env.DB,data));}catch(e){return json({error:e instanceof Error?e.message:'Activity unavailable.'},400);}
+  }
   if(path==='/api/profile'&&request.method==='GET')return json(await readProfile(env.DB,email!));
   if(path==='/api/profile'||path==='/api/clock'){
    let data:unknown;try{data=await boundedJson(request);}catch{return json({error:'Invalid request.'},400);}

@@ -14,3 +14,11 @@ export const playClocks=sqliteTable('play_clocks',{
  id:text('id').primaryKey(),email:text('email').notNull(),roomId:text('room_id').notNull(),rulesVersion:text('rules_version').notNull(),shots:text('shots').notNull(),
  elapsedMs:integer('elapsed_ms').notNull(),activeAt:integer('active_at').notNull(),pausedAt:integer('paused_at').notNull(),resumeBy:integer('resume_by').notNull(),createdAt:integer('created_at').notNull(),valid:integer('valid').notNull(),finished:integer('finished').notNull()
 },t=>[index('play_clocks_expiry').on(t.createdAt)]);
+
+// Aggregate round activity has no account, email, IP address or visitor identity.
+export const roundActivity=sqliteTable('round_activity',{
+ roomId:text('room_id').notNull(),rulesVersion:text('rules_version').notNull(),starts:integer('starts').notNull(),completions:integer('completions').notNull(),trackingSince:integer('tracking_since').notNull()
+},t=>[primaryKey({columns:[t.roomId,t.rulesVersion]})]);
+export const roundReceipts=sqliteTable('round_receipts',{
+ idHash:text('id_hash').primaryKey(),roomId:text('room_id').notNull(),rulesVersion:text('rules_version').notNull(),seed:integer('seed').notNull(),firstPower:integer('first_power').notNull(),completed:integer('completed').notNull(),expiresAt:integer('expires_at').notNull()
+},t=>[index('round_receipts_expiry').on(t.expiresAt)]);

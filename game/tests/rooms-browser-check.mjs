@@ -13,7 +13,7 @@ const browser=await launchBrowser(),errors=[],checks=[];
 async function checkGuide(page,expected){assert.equal(await page.locator('#field-rails .band-label').count()>0,expected);assert.equal(await page.locator('#field-rails .gauge-mark').count(),expected?1:0);if(!expected)assert.equal(await page.locator('#field-rails .band, #field-rails .band-ring').count(),0);assert.equal(await page.locator('#field-rails .knob').count(),1);}
 try{
  const {page:p}=await setup(browser,{gameRoom:'drop',viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:'reduce'},errors);
- await p.waitForFunction(()=>document.querySelector('#board-note').textContent!=='Loading scores…');
+ await p.waitForFunction(()=>!document.querySelector('#board-note').textContent.startsWith('Loading scores'));
  assert.equal((await state(p)).room.id,'drop');assert.equal(await p.locator('#room-bank').isDisabled(),true);
  assert.deepEqual(await p.evaluate(()=>[...window.tools.keys()].sort()),['launch_dotfall_shot','read_dotfall_round','restart_dotfall_round']);
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await begin(p);await p.waitForTimeout(200);
@@ -45,11 +45,11 @@ try{
  assert(posts.every(r=>r.rulesVersion===RULES_VERSION&&r.assisted===false&&!('score' in r)&&!('email' in r)));
  await begin(p);for(const aim of routes.drop.aims){await setAim(p,aim);await fire(p);await ready(p);}
  await p.waitForFunction(()=>document.querySelector('#win-ranking').textContent.includes('#1 of 1'));assert(!(await p.locator('body').textContent()).includes('preview@'));
- await p.locator('#remove-score').tap();await p.waitForFunction(()=>document.querySelector('#board-note').textContent.includes('were removed'));assert.equal(await p.locator('#leaderboard-body tr').count(),0);
+ await p.locator('#open-leaderboard').tap();await p.locator('#remove-score').tap();await p.waitForFunction(()=>document.querySelector('#board-note').textContent.includes('were removed'));assert.equal(await p.locator('#leaderboard-body tr').count(),0);await p.locator('#close-leaderboard').tap();
  await p.locator('#play-again').tap();await p.route('**/api/score',r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Score storage unavailable. Please try again.'})}));
  for(const a of routes.drop.aims){await setAim(p,a);await fire(p);await ready(p);}await p.locator('#retry-score').waitFor({state:'visible'});assert(await p.evaluate(()=>Boolean(localStorage.getItem('dotfall.pending-win.v2'))));
  await p.unroute('**/api/score');await p.locator('#retry-score').tap();await p.waitForFunction(()=>document.querySelector('#win-ranking').textContent.includes('#1 of 1'));assert.equal(await p.evaluate(()=>localStorage.getItem('dotfall.pending-win.v2')),null);
- await p.locator('#remove-score').tap();await p.waitForFunction(()=>document.querySelector('#board-note').textContent.includes('were removed'));
+ await p.locator('#open-leaderboard').tap();await p.locator('#remove-score').tap();await p.waitForFunction(()=>document.querySelector('#board-note').textContent.includes('were removed'));await p.locator('#close-leaderboard').tap();
  checks.push('sign-in return saves replay once without sending score or identity','win panel shows server rank','remove-my-score clears current player');
  checks.push('failed score submission retains the win and retries successfully');
  // Every tool-fired round is assisted; finishing it with UI controls cannot rank.
@@ -83,9 +83,10 @@ try{
  await m.locator('#share-result').tap();await m.locator('#share-text').waitFor({state:'visible'});const shared=await m.locator('#share-text').textContent();assert(shared.includes('The Daily Room · '+today));assert(/[●◎✦]/.test(shared));assert((await m.locator('#share-box img').getAttribute('src')).startsWith('data:image/png'));
  checks.push('daily room for the local date, streak, and a share card with text');
  // Lifetime stars unlock rewards; wearing them redraws the cast and survives reload.
- assert.equal(await m.locator('#hat-party').isDisabled(),true);
+ // Different daily boards can award two or three stars on their clean route.
+ assert.equal(await m.locator('#hat-party').isDisabled(),run.lifetimeStars<3);
  await m.evaluate(()=>{const saved=JSON.parse(localStorage.getItem('dotfall.rooms.v1'));saved.stars={drop:3};localStorage.setItem('dotfall.rooms.v1',JSON.stringify(saved));});await m.reload();
- assert((await m.locator('#wardrobe-note').textContent()).includes('5 lifetime stars'));assert.equal(await m.locator('#hat-top').isDisabled(),true);assert.equal(await m.locator('#board .plush-dot path').count(),0);
+ assert((await m.locator('#wardrobe-note').textContent()).includes(`${run.lifetimeStars+3} lifetime stars`));assert.equal(await m.locator('#hat-top').isDisabled(),true);assert.equal(await m.locator('#board .plush-dot path').count(),0);
  await m.locator('#hat-party').tap();assert(await m.locator('#board .plush-dot path').count()>0);await m.locator('#cabinet-mint').tap();assert.equal(await m.locator('#arena').getAttribute('data-theme'),'mint');
  await m.reload();assert.equal(await m.locator('#hat-party').getAttribute('aria-pressed'),'true');assert.equal(await m.locator('#arena').getAttribute('data-theme'),'mint');assert(await m.locator('#board .plush-dot path').count()>0);
  assert((await m.locator('#mode-daily').textContent()).includes('1'));
